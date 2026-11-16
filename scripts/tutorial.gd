@@ -82,11 +82,89 @@ func testo() -> String:
 		t = t.replace("{" + k + "}", str(dati[k]))
 	return t
 
+func _lista(att) -> Array:
+	if att == null:
+		return []
+	return att if att is Array else [att]
+
 func on_richiesta(req: Dictionary) -> void:
 	if not attivo:
 		return
-	if in_attesa:
+	var tipo: String = req.get("tipo", "")
+	var st := corrente()
+	if in_attesa and tipo in _lista(st.get("attendi")):
 		_entra()
+		return
+	if tipo in _lista(st.get("attendi")) or tipo == st.get("req", ""):
+		return
+	# la richiesta appartiene a un passo successivo della stessa lezione (un passo non è
+	# servito, per esempio Adescare quando non c'è nulla da adescare): si salta lì
+	for j in range(i + 1, mini(i + 5, passi.size())):
+		if passi[j]["lez"] != st.get("lez", ""):
+			break
+		if tipo in _lista(passi[j].get("attendi")):
+			i = j
+			_entra()
+			return
+
+## spiegazioni per le finestre che compaiono mentre il tutorial aspetta (fatica, riposo...)
+const SPIEGA := {
+	"fatica": "FATICA: in questo round hai usato segnalini con asterischi (lo sforzo). Ogni asterisco si paga: scegli quale segnalino affaticare. Un segnalino affaticato non si usa finché non lo recuperi con il RIPOSO.",
+	"ferita": "FERITA: un colpo ti ha raggiunto senza che l'armatura lo fermasse. Scegli il segnalino ferito: resta fuori uso finché non guarisci riposando. Se tutti i segnalini sono feriti, muori.",
+	"riposo": "RIPOSO: recuperi un segnalino affaticato o curi una ferita. Scegli quello che ti serve di più, di solito uno da combattimento.",
+	"adesca": "ADESCARE: serve a dividere i mostri tra più personaggi nella stessa radura. Da solo non ti serve: premi «Nessuno».",
+	"azione": "AZIONE: puoi fuggire, allertare l'arma o lanciare un incantesimo. Se non ti serve nulla premi «Nessuna azione».",
+	"bersaglio": "BERSAGLIO: scegli chi attaccare in questo round, oppure «Nessuno».",
+	"mischia": "MISCHIA: tocca un attacco in alto e una manovra a destra, poi «Rivela le giocate». I mostri vengono piazzati sulla tavola solo dopo, con i dadi.",
+	"incantesimo_sera": "SERA: puoi lanciare un incantesimo su te stesso, oppure premere «Nessuno».",
+	"si_no": "Rispondi alla domanda: in questo tutorial va bene qualsiasi risposta.",
+}
+
+func spiega(tipo: String) -> String:
+	return SPIEGA.get(tipo, "")
+
+## pulsanti da evidenziare nelle finestre (inizio del testo del pulsante o chiave della tavola degli scontri)
+func evid_ui() -> Array:
+	if not attivo or in_attesa:
+		return []
+	return corrente().get("bottoni", [])
+
+func _togli_mostri() -> void:
+	for id in dati.get("da_togliere", []):
+		if g.s["mostri"].has(id):
+			g.s["mostri"][id]["dove"] = ""
+	dati["da_togliere"] = []
+	g.cambiato.emit()
+
+func _metti_mostro(tipi: Array) -> String:
+	var id := ""
+	for t in tipi:
+		id = _primo_mostro(t)
+		if id != "":
+			break
+	if id == "":
+		return ""
+	var m: Dictionary = g.s["mostri"][id]
+	m["dove"] = u()["dove"]
+	m["lato"] = 0
+	if not dati.has("da_togliere"):
+		dati["da_togliere"] = []
+	dati["da_togliere"].append(id)
+	g.cambiato.emit()
+	return id
+
+func _chit(tipo: String, magia := "", vel := -1) -> int:
+	var cs: Array = u()["chits"]
+	for k in range(cs.size()):
+		var c: Dictionary = cs[k]
+		if c["tipo"] == tipo and (magia == "" or str(c.get("magia", "")) == magia) and (vel < 0 or int(c["vel"]) == vel):
+			return k
+	return -1
+
+func _nessuna_fuga(x) -> String:
+	if x is Dictionary and str(x.get("tipo", "")).begins_with("fuga"):
+		return "Questa volta non fuggire: premi «Nessuna azione»."
+	return ""
 
 func on_messaggio(t: String) -> void:
 	if not attivo or in_attesa:
@@ -150,20 +228,24 @@ func _primo_mostro(tipo: String) -> String:
 	return ""
 
 func _costruisci() -> void:
-	var L1 := "Lezione 1 di 8 · Il tuo eroe"
-	var L2 := "Lezione 2 di 8 · Pianificare e muoversi"
-	var L3 := "Lezione 3 di 8 · Mostri e nascondersi"
-	var L4 := "Lezione 4 di 8 · Il combattimento"
-	var L5 := "Lezione 5 di 8 · La magia"
-	var L6 := "Lezione 6 di 8 · I tesori"
-	var L7 := "Lezione 7 di 8 · I nativi"
-	var L8 := "Lezione 8 di 8 · Come si vince"
+	var L1 := "Lezione 1 di 10 · Il tuo eroe"
+	var L2 := "Lezione 2 di 10 · Pianificare e muoversi"
+	var L3 := "Lezione 3 di 10 · Mostri e nascondersi"
+	var L4 := "Lezione 4 di 10 · Il combattimento"
+	var L5 := "Lezione 5 di 10 · Fuggire"
+	var L6 := "Lezione 6 di 10 · La magia"
+	var L7 := "Lezione 7 di 10 · Magia in combattimento"
+	var L8 := "Lezione 8 di 10 · I tesori"
+	var L9 := "Lezione 9 di 10 · I nativi"
+	var L10 := "Lezione 10 di 10 · Come si vince"
 	passi = [
-		{"lez": L1, "tipo": "ok", "t": "Benvenuto nel Reame! Questo tutorial è una vera partita, preparata perché tu veda tutto il gioco: movimento, ricerca, mostri, combattimento, magia, tesori e nativi. Il riquadro della guida ti dice ogni volta cosa fare; se sbagli, il gioco ti ferma e spiega perché. Sei il PALADINO, un cavaliere sacro: buon combattente, con armatura e un po' di magia bianca."},
+		# ---------------------------------------------------------------- 1
+		{"lez": L1, "tipo": "ok", "t": "Benvenuto nel Reame! Questo tutorial è una vera partita di dieci giorni, preparata perché tu veda tutto il gioco: movimento, ricerca, mostri, combattimento, fuga, magia, tesori e nativi. Il riquadro viola della guida dice ogni volta cosa fare e i pulsanti da toccare sono bordati di viola; se sbagli, il gioco ti ferma e spiega perché. Sei il PALADINO, un cavaliere sacro: buon combattente, con armatura e un po' di magia bianca."},
 		{"lez": L1, "tipo": "ok", "t": "La TUA pedina è quella grande con il bordo rosso, sotto il segnalino rosso che fluttua al centro della mappa. La mappa è fatta di tessere esagonali; su ogni tessera ci sono RADURE numerate (i cerchi chiari) unite da sentieri. Ti muovi sempre da una radura all'altra lungo i sentieri. Trascina per spostare la vista, rotellina o due dita per lo zoom e la rotazione; «Centra» torna sulla tua pedina."},
-		{"lez": L1, "tipo": "ok", "t": "A sinistra c'è la tua scheda. I SEGNALINI D'AZIONE sono la tua energia: azzurri per muoverti e schivare, arancioni per combattere, viola per la magia. La lettera è la forza (L leggera, M media, H pesante, T tremenda), il numero la velocità (più basso = più veloce), gli asterischi lo sforzo: quando ne usi troppi ti stanchi. A destra la CRONACA racconta ogni tiro di dado: leggila spesso."},
+		{"lez": L1, "tipo": "ok", "t": "A sinistra c'è la tua scheda. I SEGNALINI D'AZIONE sono la tua energia: azzurri per muoverti e schivare, arancioni per combattere, viola per la magia. La lettera è la forza (L leggera, M media, H pesante, T tremenda), il numero la velocità (più basso = più veloce), gli asterischi lo sforzo: ogni asterisco usato si paga con la fatica. A destra la CRONACA racconta ogni tiro di dado: leggila spesso."},
+		# ---------------------------------------------------------------- 2
 		{"lez": L2, "tipo": "ok", "t": "Ogni giorno ha quattro momenti. ALBA: decidi in anticipo tutte le attività della giornata. GIORNO: le esegui nell'ordine scritto, una per FASE. SERA: chi si trova con un mostro o un nemico combatte. MEZZANOTTE: si passa al giorno dopo. Le attività si scrivono nel pannello in basso, nelle caselle numerate: ogni casella è una fase."},
-		{"lez": L2, "tipo": "piano", "t": "Ora pianifica il primo giorno. 1) Tocca sulla mappa la radura {A}, evidenziata dall'anello viola: è un passo di MOVIMENTO. 2) Poi tocca {B}, il passo successivo. 3) Infine tocca la scheda RICERCA nel pannello. 4) Premi «Conferma». Le altre fasi possono restare vuote.",
+		{"lez": L2, "tipo": "piano", "t": "Pianifica il primo giorno. 1) Tocca sulla mappa la radura {A}, evidenziata dall'anello viola: è un passo di MOVIMENTO. 2) Poi tocca {B}, il passo successivo. 3) Infine tocca la scheda RICERCA nel pannello. 4) Premi «Conferma». Le altre fasi possono restare vuote.",
 			"prepara": func():
 				var via := _percorso()
 				dati["kA"] = via[0]
@@ -176,17 +258,14 @@ func _costruisci() -> void:
 					return "Il piano deve essere: Movimento a %s, Movimento a %s, Ricerca. Usa «Svuota» e riprova." % [dati["A"], dati["B"]]
 				return "",
 			"dopo": func(): g.s["dadi"] = [1, 1]},
-		{"lez": L2, "tipo": "risposta", "req": "tabella", "attendi": "tabella", "t": "Il Paladino ha fatto i due passi ed è arrivato alla fase di RICERCA: scegli una tabella. CERCA trova soprattutto passaggi segreti e sentieri nascosti; SCRUTA indizi e segnalini; LOCALIZZA serve dopo aver trovato indizi. Si tirano due dadi e conta il più alto: 1 è il risultato migliore. Scegli SCRUTA.",
+		{"lez": L2, "tipo": "risposta", "req": "tabella", "attendi": "tabella", "bottoni": ["Scruta"], "t": "Il Paladino ha fatto i due passi ed è arrivato alla fase di RICERCA: scegli una tabella. CERCA trova soprattutto passaggi segreti e sentieri nascosti; SCRUTA indizi e segnalini; LOCALIZZA serve dopo aver trovato indizi. Si tirano due dadi e conta il più alto: 1 è il risultato migliore. Scegli SCRUTA.",
 			"valida": func(x): return "" if x is Dictionary and x.get("tabella", "") == "scruta" else "Per questa lezione scegli la tabella SCRUTA."},
 		{"lez": L2, "tipo": "ok", "t": "Hai ottenuto 1: «Scopri segnalini». Così si rivelano i segnalini della radura: siti con tesori, suoni dei mostri, avvisi. Inoltre, ogni volta che finisci il turno in una tessera, i suoi segnalini si scoprono: è così che si ESPLORA il Reame. Nello scenario 1 si vince proprio così: trovando con la ricerca i segnalini indicati dalle spedizioni."},
+		# ---------------------------------------------------------------- 3
 		{"lez": L3, "tipo": "ok", "attendi": "piano", "t": "È l'alba del secondo giorno, e nella tua radura è comparso un GOBLIN CON ASCIA! Dallo scenario 3 i mostri si risvegliano: quando finisci il turno in una tessera, i suoi segnalini possono evocarli. Un mostro BLOCCA chi è allo scoperto nella sua radura: il turno di quel personaggio finisce subito e la sera si combatte.",
 			"prepara": func():
 				g.s["scenario"] = 3
-				var id := _primo_mostro("goblin_ascia")
-				dati["gob"] = id
-				g.s["mostri"][id]["dove"] = u()["dove"]
-				g.s["mostri"][id]["lato"] = 0
-				g.cambiato.emit()},
+				dati["gob"] = _metti_mostro(["goblin_ascia"])},
 		{"lez": L3, "tipo": "piano", "t": "Per evitarlo puoi NASCONDERTI: tiri un dado e con 1-5 diventi invisibile. Chi è nascosto non viene bloccato né attaccato. Attenzione: all'inizio del turno ti riveli, e il goblin ti bloccherebbe già alla fine della prima fase. Quindi oggi tocca NASCONDERSI come PRIMA attività, poi RIPOSO, e premi «Conferma».",
 			"carta": "H",
 			"valida": func(x):
@@ -198,7 +277,8 @@ func _costruisci() -> void:
 				return "",
 			"dopo": func(): g.s["dadi"] = [2, 3]},
 		{"lez": L3, "tipo": "ok", "attendi": "piano", "t": "Sei rimasto nascosto (il dado ha dato 3): il goblin non ti ha visto e non c'è stato combattimento. La regola d'oro: se un mostro è già vicino nasconditi PER PRIMO; altrimenti nasconditi PER ULTIMO, così la sera nessuno ti trova. Ora proviamo l'altra strada: affrontare il goblin."},
-		{"lez": L4, "tipo": "piano", "t": "Oggi COMBATTI. Tocca ALLERTA (prepari l'arma) e poi RIPOSO, senza nasconderti, e premi «Conferma». Il goblin ti bloccherà alla fine della prima fase e stasera vi scontrerete. Il goblin è di peso Medio: per ucciderlo serve un colpo almeno Medio, come quello della tua mazza.",
+		# ---------------------------------------------------------------- 4
+		{"lez": L4, "tipo": "piano", "t": "Oggi COMBATTI. Tocca ALLERTA (prepari l'arma: un'arma in allerta colpisce più forte) e poi RIPOSO, senza nasconderti, e premi «Conferma». Il goblin ti bloccherà alla fine della prima fase e stasera vi scontrerete. Il goblin è di peso Medio: per ucciderlo serve un colpo almeno Medio, come quello della tua mazza.",
 			"carta": "A",
 			"valida": func(x):
 				for a in x:
@@ -206,65 +286,130 @@ func _costruisci() -> void:
 						return "Oggi non nasconderti e non muoverti: vogliamo affrontare il goblin."
 				if x.is_empty() or x[0].get("a") != "A":
 					return "Comincia con ALLERTA."
-				return ""},
-		{"lez": L4, "tipo": "ok", "attendi": ["adesca", "azione", "bersaglio"], "t": "È sera: inizia il combattimento. Ogni round passa per alcuni passi, elencati in cima alla finestra. ADESCARE: attiri i mostri su di te. AZIONE: puoi fuggire, preparare l'arma o lanciare un incantesimo. BERSAGLIO: scegli chi colpire. MISCHIA: decidi come attaccare e come schivare. Nei passi Adescare e Azione premi pure il pulsante principale; al passo BERSAGLIO scegli il goblin.",
-			"prepara": func(): g.s["dadi"] = [3, 1]},
-		{"lez": L4, "tipo": "risposta", "req": "bersaglio", "attendi": "bersaglio", "t": "Scegli come bersaglio il GOBLIN CON ASCIA.",
+				return "",
+			"dopo": func(): g.s["dadi"] = []},
+		{"lez": L4, "tipo": "risposta", "req": "adesca", "attendi": "adesca", "bottoni": ["Nessuno"], "t": "È sera: inizia il COMBATTIMENTO. Si gioca a ROUND e ogni round segue i passi scritti in cima a questa finestra (quello attivo è rosso). Passo 1, ADESCARE: quando nella radura ci sono più personaggi, chi adesca attira i mostri su di sé. Sei solo e il goblin ha già scelto te: premi «Nessuno».",
+			"valida": func(x): return ""},
+		{"lez": L4, "tipo": "risposta", "req": "azione", "attendi": "azione", "bottoni": ["Nessuna azione"], "t": "Il passo 2, CARICA, riguarda solo i duelli tra personaggi e viene saltato. Passo 3, AZIONE: qui puoi FUGGIRE (con un segnalino Movimento più veloce del mostro), ALLERTARE l'arma o lanciare un INCANTESIMO. La tua mazza è già in allerta da stamattina e il goblin si può battere: premi «Nessuna azione».",
+			"valida": func(x): return _nessuna_fuga(x)},
+		{"lez": L4, "tipo": "risposta", "req": "bersaglio", "attendi": "bersaglio", "bottoni": ["Goblin"], "t": "Passo 4, BERSAGLIO: scegli chi colpire in questo round. Tocca il GOBLIN CON ASCIA (la scritta «ti attacca» dice che lui ha già scelto te).",
 			"valida": func(x):
 				var b = x.get("bersaglio", "") if x is Dictionary else x
 				return "" if str(b) == dati["gob"] else "Scegli il goblin come bersaglio.",
 			"dopo": func(): g.s["dadi"] = [3, 1]},
-		{"lez": L4, "tipo": "risposta", "req": "mischia", "attendi": "mischia", "t": "Questa è la TAVOLA DEGLI SCONTRI. Il goblin è nella casella rossa della riga FENDENTE e della colonna CARICA: arriverà con un fendente, e la sua manovra è la carica. Per colpirlo tocca l'ottagono in alto sopra la sua colonna: AFFONDO (colpisce chi fa Carica). Per evitare il suo colpo tocca a destra la manovra della sua riga: SCHIVATA. Poi premi «Rivela le giocate».",
+		{"lez": L4, "tipo": "risposta", "req": "mischia", "attendi": "mischia", "bottoni": ["att:thrust", "man:dodge", "Rivela le giocate"],
+			"t": "Passo 5, MISCHIA, sulla TAVOLA DEGLI SCONTRI. Tu scegli in segreto un ATTACCO (ottagoni in alto) e una MANOVRA per schivare (riquadri azzurri a destra). Solo DOPO che hai rivelato, il goblin viene piazzato con due dadi: il ROSSO sceglie la riga (da dove arriva il suo colpo), il BIANCO la colonna (la sua manovra). Nella partita vera è una scommessa; qui i dadi sono preparati: uscirà 3 e 1, cioè riga FENDENTE e colonna CARICA. Quindi tocca AFFONDO (colpisce chi carica) e la manovra SCHIVATA (sulla riga del fendente), poi «Rivela le giocate».",
 			"valida": func(x):
 				if not (x is Dictionary) or not x.has("attacco") or x["attacco"].get("cerchio", "") != "thrust":
-					return "Attacca con AFFONDO: è l'attacco che colpisce la Carica del goblin. Controlla anche di aver scelto un segnalino FIGHT."
+					return "Attacca con AFFONDO: è l'attacco che colpisce la Carica del goblin. Se manca, scegli in fondo alla finestra un segnalino COMBATTIMENTO."
 				if not x.has("manovra") or x["manovra"].get("casella", "") != "dodge":
-					return "Come manovra scegli SCHIVATA, sulla riga del fendente del goblin. Controlla di aver scelto un segnalino MOVE."
+					return "Come manovra scegli SCHIVATA, sulla riga del fendente del goblin. Se manca, scegli in fondo alla finestra un segnalino MOVIMENTO."
 				return ""},
-		{"lez": L4, "tipo": "ok", "attendi": "piano", "t": "Vittoria! Il tuo affondo ha colpito il goblin mentre caricava. Il suo fendente invece ti raggiunge solo se il suo attacco è più veloce della tua manovra (guarda nella Cronaca): in quel caso lo scudo o l'armatura ti hanno protetto. Uccidere i mostri dà FAMA e NOTORIETÀ, che contano per vincere. Regole da ricordare: un colpo più veloce della manovra avversaria va sempre a segno; se il colpo è forte almeno quanto il peso del bersaglio, lo uccide; le armature fermano i colpi ma possono rompersi. Dopo il combattimento paghi lo sforzo usato affaticando i segnalini: si recuperano con il RIPOSO."},
-		{"lez": L5, "tipo": "ok", "t": "Ora la MAGIA (scenario 4). Un incantesimo richiede due cose: un segnalino MAGIA del tipo giusto (il Paladino ha segnalini di tipo I, la magia bianca) e il COLORE della magia. Il colore si ottiene trasformando un segnalino magico in un SEGNALINO DI COLORE con l'attività INCANTO, oppure trovandosi in un luogo che emana magia, come la Cappella (bianca).",
+		{"lez": L4, "tipo": "ok", "attendi": "piano", "t": "Vittoria! Il dado rosso (3) ha messo il goblin sulla riga FENDENTE e il bianco (1) nella colonna CARICA: il tuo AFFONDO lo ha colpito e la mazza, forte quanto il suo peso Medio, lo ha ucciso. Il suo fendente ti colpisce solo se è più veloce della tua manovra (numero più basso): in quel caso lo scudo o l'armatura lo fermano, altrimenti subisci una FERITA. Gli asterischi usati si pagano con la FATICA. Uccidere i mostri dà FAMA e NOTORIETÀ, che contano per vincere."},
+		# ---------------------------------------------------------------- 5
+		{"lez": L5, "tipo": "ok", "attendi": "piano", "t": "Brutta sorpresa: nella tua radura è atterrato un {mostro}! È un mostro TREMENDO: per ucciderlo serve un colpo di forza Tremenda e il suo morso supera la tua armatura. Non tutti i mostri vanno combattuti: quando uno è troppo forte, si FUGGE. In combattimento, al passo AZIONE, giochi un segnalino MOVIMENTO più veloce del mostro (il drago si muove a velocità {vel}) e scappi in una radura vicina.",
 			"prepara": func():
+				dati["drago"] = _metti_mostro(["drago_t", "drago", "troll"])
+				var m: Dictionary = g.M(dati["drago"])
+				dati["mostro"] = g.nome_mostro(m).to_upper()
+				dati["vel"] = int(Dati.tipo_mostro(m["tipo"])["chiaro"][1])},
+		{"lez": L5, "tipo": "piano", "t": "Oggi pianifica RIPOSO (serve a recuperare i segnalini stanchi o feriti; se non ne hai, non succede nulla) e premi «Conferma». Non nasconderti: vogliamo provare la fuga. Il drago ti bloccherà alla fine della prima fase e stasera si combatte.",
+			"carta": "R",
+			"valida": func(x):
+				if x.is_empty() or x[0].get("a") != "R":
+					return "La prima attività deve essere RIPOSO."
+				for a in x:
+					if a.get("a") in ["H", "M"]:
+						return "Oggi non nasconderti e non muoverti: proviamo a fuggire durante il combattimento."
+				return ""},
+		{"lez": L5, "tipo": "risposta", "req": "adesca", "attendi": "adesca", "bottoni": ["Nessuno"], "t": "Combattimento con il drago. Passo ADESCARE: sei solo, premi «Nessuno».",
+			"valida": func(x): return ""},
+		{"lez": L5, "tipo": "risposta", "req": "azione", "attendi": "azione", "bottoni": ["Fuggi"], "t": "Passo AZIONE: è il momento di scappare. Tocca uno dei segnalini MOVIMENTO elencati (tutti sono più veloci del drago), poi premi «Fuggi». Fuggendo esci dal combattimento: il drago non ti attaccherà.",
+			"valida": func(x): return "" if x is Dictionary and str(x.get("tipo", "")) == "fuga" else "Scegli un segnalino MOVIMENTO e premi «Fuggi»."},
+		{"lez": L5, "tipo": "ok", "attendi": "piano", "t": "Salvo! Sei corso in una radura vicina (guarda la Cronaca). Il drago resta dov'era: non tornarci finché non sei più forte. Ricorda: per fuggire serve un segnalino Movimento PIÙ VELOCE del mostro, e un segnalino con asterischi costa fatica. In questo tutorial il drago ora se ne va, così puoi continuare con calma."},
+		# ---------------------------------------------------------------- 6
+		{"lez": L6, "tipo": "ok", "t": "Ora la MAGIA (scenario 4). Un incantesimo richiede due cose: un segnalino MAGIA del tipo giusto (il Paladino ha segnalini di tipo I, la magia bianca) e il COLORE della magia. Il colore si ottiene trasformando un segnalino magico in un SEGNALINO DI COLORE con l'attività INCANTO, oppure trovandosi in un luogo che emana magia, come la Cappella (bianca).",
+			"prepara": func():
+				_togli_mostri()
 				g.s["scenario"] = 4
+				g.s["dadi"] = []
+				dati["i4"] = _chit("G", "I", 4)
 				g.cambiato.emit()},
-		{"lez": L5, "tipo": "piano", "t": "Pianifica due volte INCANTO e premi «Conferma». La prima volta il Paladino medita, la seconda trasforma un segnalino magico in un segnalino di colore.",
+		{"lez": L6, "tipo": "piano", "t": "Pianifica due volte INCANTO e premi «Conferma». La prima volta il Paladino medita, la seconda trasforma un segnalino magico in un segnalino di colore.",
 			"carta": "E",
 			"valida": func(x):
 				var n := 0
 				for a in x:
 					if a.get("a") == "E": n += 1
 				return "" if n >= 2 else "Servono due attività INCANTO."},
-		{"lez": L5, "tipo": "risposta", "req": "incanto", "attendi": "incanto", "t": "Scegli di incantare un segnalino MAGIA di tipo I: diventerà un segnalino di colore BIANCO.",
+		{"lez": L6, "tipo": "risposta", "req": "incanto", "attendi": "incanto", "bottoni": ["Magia I4"], "t": "Scegli il segnalino MAGIA I4 (tipo I, velocità 4): diventerà un segnalino di colore BIANCO. Tieni l'altro, l'I2: è più veloce e domani ti servirà per lanciare un incantesimo in combattimento, dove conta la velocità.",
 			"valida": func(x):
 				var opz: Array = g.richiesta.get("dati", {}).get("opzioni", [])
 				var k := int(x) if (x is int or x is float) else -1
 				if k < 0 or k >= opz.size() or opz[k]["tipo"] != "chit" or u()["chits"][opz[k]["i"]]["magia"] != "I":
 					return "Scegli un segnalino magico di tipo I (la magia bianca)."
+				if dati["i4"] >= 0 and opz[k]["i"] != dati["i4"]:
+					return "Scegli l'I4: l'I2, più veloce, ti serve domani per lanciare."
 				return ""},
-		{"lez": L5, "tipo": "risposta", "req": "incantesimo_sera", "attendi": "incantesimo_sera", "t": "È sera. Ora hai un segnalino di colore bianco e un altro segnalino magico di tipo I: puoi lanciare GUARIGIONE COMPLETA, che rimette in forze tutti i segnalini affaticati o feriti. Sceglila. Gli incantesimi d'attacco, invece, si lanciano durante il combattimento come AZIONE.",
-			"valida": func(x): return "" if x is Dictionary and x.get("inc", "") == "i_make_whole" else "Scegli GUARIGIONE COMPLETA."},
-		{"lez": L6, "tipo": "ok", "attendi": "piano", "t": "I TESORI. Quando scopri un SITO (Tana, Bottino, Altare...) con la ricerca, puoi saccheggiarlo: nella RICERCA compare la scelta «Saccheggia», tiri un dado e prendi la carta di quel numero dalla cima della pila. Funziona allo stesso modo con gli oggetti abbandonati per terra: nella tua radura ce ne sono alcuni.",
+		{"lez": L6, "tipo": "risposta", "req": "incantesimo_sera", "attendi": "incantesimo_sera", "bottoni": ["Nessuno"], "t": "È sera: con il colore bianco e il segnalino I2 potresti lanciare GUARIGIONE COMPLETA, che rimette in forze tutti i segnalini affaticati o feriti. È utile dopo una battaglia dura. Ma un segnalino di colore si consuma quando lo usi: stasera premi «Nessuno» e conservalo per domani.",
+			"valida": func(x): return "Stasera non lanciare nulla: premi «Nessuno» e tieni il colore per domani." if x is Dictionary and x.has("inc") else ""},
+		# ---------------------------------------------------------------- 7
+		{"lez": L7, "tipo": "ok", "attendi": "piano", "t": "All'alba un {lupo} è entrato nella tua radura. Lo calmerai con la magia: il Paladino conosce PACE, che fa smettere di attaccare un mostro per tutto il combattimento. Gli incantesimi da combattimento si lanciano al passo AZIONE e servono: il colore (ce l'hai) e un segnalino Magia più veloce del mostro (il tuo I2 ha velocità 2, il lupo 3).",
 			"prepara": func():
+				dati["lupo_id"] = _metti_mostro(["lupo_a", "lupo_b"])
+				dati["lupo"] = g.nome_mostro(g.M(dati["lupo_id"])).to_upper()},
+		{"lez": L7, "tipo": "piano", "t": "Pianifica RIPOSO e premi «Conferma». Il lupo ti bloccherà e stasera si combatte.",
+			"carta": "R",
+			"valida": func(x):
+				if x.is_empty() or x[0].get("a") != "R":
+					return "La prima attività deve essere RIPOSO."
+				for a in x:
+					if a.get("a") in ["H", "M"]:
+						return "Oggi non nasconderti e non muoverti."
+				return ""},
+		{"lez": L7, "tipo": "risposta", "req": "adesca", "attendi": "adesca", "bottoni": ["Nessuno"], "t": "Passo ADESCARE: premi «Nessuno».",
+			"valida": func(x): return ""},
+		{"lez": L7, "tipo": "risposta", "req": "azione", "attendi": "azione", "bottoni": ["Pace"], "t": "Passo AZIONE. Nella parte INCANTESIMI di questa finestra apri il menu «Bersaglio» e scegli il LUPO; poi premi il pulsante «Pace». L'incantesimo agirà all'inizio della mischia.",
+			"valida": func(x):
+				if not (x is Dictionary) or str(x.get("tipo", "")) != "incantesimo" or str(x.get("inc", "")) != "i_peace":
+					return "Premi il pulsante «Pace» nella parte Incantesimi."
+				if str(x.get("bersaglio", "")) != dati["lupo_id"]:
+					return "Prima scegli il LUPO nel menu «Bersaglio», poi premi «Pace»."
+				return ""},
+		{"lez": L7, "tipo": "risposta", "req": "bersaglio", "attendi": "bersaglio", "bottoni": ["Nessuno"], "t": "Passo BERSAGLIO: il lupo sarà calmato, non serve attaccarlo. Premi «Nessuno».",
+			"valida": func(x):
+				var b = x.get("bersaglio", "") if x is Dictionary else x
+				return "" if str(b) == "" else "Premi «Nessuno»: il lupo verrà calmato dalla magia."},
+		{"lez": L7, "tipo": "risposta", "req": "mischia", "attendi": "mischia", "bottoni": ["Rivela le giocate"], "t": "La PACE ha già agito (guarda la Cronaca): il lupo non attacca più. Senza bersaglio puoi soltanto manovrare: lascia la manovra proposta e premi «Rivela le giocate».",
+			"valida": func(x): return ""},
+		{"lez": L7, "tipo": "ok", "attendi": "piano", "t": "Combattimento finito senza un graffio. Gli incantesimi d'attacco (come il Fulmine o la Vampata) si lanciano allo stesso modo, scegliendo come bersaglio un mostro; quelli che durano un giorno, come Guarigione, si lanciano anche la sera su te stesso. Ogni incantesimo lega il suo segnalino Magia finché dura. In questo tutorial il lupo ora se ne torna nel bosco."},
+		# ---------------------------------------------------------------- 8
+		{"lez": L8, "tipo": "ok", "attendi": "piano", "t": "I TESORI. Quando scopri un SITO (Tana, Bottino, Altare...) con la ricerca, puoi saccheggiarlo: nella RICERCA compare la scelta «Saccheggia», tiri un dado e prendi la carta di quel numero dalla cima della pila. Funziona allo stesso modo con gli oggetti abbandonati per terra: nella tua radura ce ne sono alcuni.",
+			"prepara": func():
+				_togli_mostri()
 				var k: String = u()["dove"]
 				g.s["mucchi"][k] = [{"id": "t_lucky_charm", "attivo": false, "allerta": false, "danno": 0}, {"id": "t_gripping_dust", "attivo": false, "allerta": false, "danno": 0}]
 				g.cambiato.emit()},
-		{"lez": L6, "tipo": "piano", "t": "Pianifica una RICERCA e premi «Conferma».", "carta": "S",
+		{"lez": L8, "tipo": "piano", "t": "Pianifica una RICERCA e premi «Conferma».", "carta": "S",
 			"valida": func(x): return "" if not x.is_empty() and x[0].get("a") == "S" else "La prima attività deve essere RICERCA.",
 			"dopo": func(): g.s["dadi"] = [1, 1]},
-		{"lez": L6, "tipo": "risposta", "req": "tabella", "attendi": "tabella", "t": "Scegli «Saccheggia: Oggetti abbandonati».",
+		{"lez": L8, "tipo": "risposta", "req": "tabella", "attendi": "tabella", "bottoni": ["Saccheggia"], "t": "Scegli «Saccheggia: Oggetti abbandonati».",
 			"valida": func(x): return "" if x is Dictionary and x.get("tabella", "") == "saccheggia" else "Scegli il pulsante SACCHEGGIA."},
-		{"lez": L6, "tipo": "ok", "t": "Hai trovato il PORTAFORTUNA: ora è nella tua scheda, sotto Equipaggiamento. Toccalo per leggerne l'effetto (qui: tiri un solo dado su tutte le tabelle, cioè niente più risultati peggiori). Ogni tesoro vale anche ORO, e i GRANDI TESORI (bordo rosso) danno Punti Vittoria. Con la Ricerca puoi anche leggere le RUNE dei siti per imparare nuovi incantesimi."},
-		{"lez": L7, "tipo": "ok", "attendi": "piano", "t": "I NATIVI (scenario 5): gruppi di soldati, contadini, guardie e predoni che vivono nelle abitazioni. Nella tua radura è arrivato l'ORDINE, i cavalieri sacri: per il Paladino sono AMICHEVOLI. Nella scheda trovi i tuoi rapporti con ogni gruppo: alleato, amichevole, neutrale, ostile, nemico. Gli ostili e i nemici possono bloccarti e attaccarti come i mostri.",
+		{"lez": L8, "tipo": "ok", "t": "Hai trovato il PORTAFORTUNA: ora è nella tua scheda, sotto Equipaggiamento. Toccalo per leggerne l'effetto (qui: tiri un solo dado su tutte le tabelle, cioè niente più risultati peggiori). Ogni tesoro vale anche ORO, e i GRANDI TESORI (bordo rosso) danno Punti Vittoria. Con la Ricerca puoi anche leggere le RUNE dei siti per imparare nuovi incantesimi."},
+		# ---------------------------------------------------------------- 9
+		{"lez": L9, "tipo": "ok", "attendi": "piano", "t": "I NATIVI (scenario 5): gruppi di soldati, contadini, guardie e predoni che vivono nelle abitazioni. Nella tua radura è arrivato l'ORDINE, i cavalieri sacri: per il Paladino sono AMICHEVOLI. Nella scheda trovi i tuoi rapporti con ogni gruppo: alleato, amichevole, neutrale, ostile, nemico. Gli ostili e i nemici possono bloccarti e attaccarti come i mostri.",
 			"prepara": func():
 				g.s["scenario"] = 5
 				g.nativi.compari("order", u()["dove"])
 				g.cambiato.emit()},
-		{"lez": L7, "tipo": "piano", "t": "Pianifica COMMERCIO e premi «Conferma».", "carta": "T",
+		{"lez": L9, "tipo": "piano", "t": "Pianifica COMMERCIO e premi «Conferma».", "carta": "T",
 			"valida": func(x): return "" if not x.is_empty() and x[0].get("a") == "T" else "La prima attività deve essere COMMERCIO."},
-		{"lez": L7, "tipo": "risposta", "req": "commercio", "attendi": "commercio", "t": "Vendere non richiede tiri: spunta il PORTAFORTUNA e premi «Vendi all'Ordine gli oggetti scelti». Per COMPRARE invece tiri sulla Tabella degli incontri nella colonna del tuo rapporto: il risultato moltiplica il prezzo (o il gruppo rifiuta, o si offende). Con INGAGGIO puoi pagare un gruppo perché ti segua e combatta con te per 14 giorni.",
+		{"lez": L9, "tipo": "risposta", "req": "commercio", "attendi": "commercio", "bottoni": ["Vendi"], "t": "Vendere non richiede tiri: spunta il PORTAFORTUNA e premi «Vendi all'Ordine gli oggetti scelti». Per COMPRARE invece tiri sulla Tabella degli incontri nella colonna del tuo rapporto: il risultato moltiplica il prezzo (o il gruppo rifiuta, o si offende). Con INGAGGIO puoi pagare un gruppo perché ti segua e combatta con te per 14 giorni.",
 			"valida": func(x):
 				if x is Dictionary and x.get("tipo", "") == "vendi":
 					return ""
 				return "Per questa lezione VENDI un oggetto all'Ordine."},
-		{"lez": L8, "tipo": "ok", "t": "Hai visto tutto il gioco! COME SI VINCE: nello scenario 1 completando per primo le quattro spedizioni; nello scenario 2 restando l'ultimo vivo; negli scenari 3 e 4 arrivando a 10 PUNTI VITTORIA (missioni, siti scoperti, 1 punto ogni 10 Fama e 20 Notorietà, grandi tesori, incantesimi imparati); nello scenario 5 a 12 punti, contando anche 1 punto ogni 30 monete d'oro. Nello scenario 6 scegli tu all'inizio i tuoi traguardi."},
-		{"lez": L8, "tipo": "ok", "t": "Ultimi consigli: inizia dallo scenario 1 e passa al successivo solo quando ti senti sicuro; nasconditi sempre per ultimo; scappa dai mostri Tremendi finché non hai armi e armature adatte; riposa quando sei stanco o ferito; se non sai cosa fare, il pulsante «Piano consigliato» riempie la giornata per te. Premi «Avanti» per tornare al menu e iniziare la tua prima partita. Buon viaggio nel Reame!"},
+		# ---------------------------------------------------------------- 10
+		{"lez": L10, "tipo": "ok", "t": "Hai visto tutto il gioco! COME SI VINCE: nello scenario 1 completando per primo le quattro spedizioni; nello scenario 2 restando l'ultimo vivo; negli scenari 3 e 4 arrivando a 10 PUNTI VITTORIA (missioni, siti scoperti, 1 punto ogni 10 Fama e 20 Notorietà, grandi tesori, incantesimi imparati); nello scenario 5 a 12 punti, contando anche 1 punto ogni 30 monete d'oro. Nello scenario 6 scegli tu all'inizio i tuoi traguardi."},
+		{"lez": L10, "tipo": "ok", "t": "Ultimi consigli: inizia dallo scenario 1 e passa al successivo solo quando ti senti sicuro; nasconditi sempre per ultimo; fuggi dai mostri Tremendi finché non hai armi e armature adatte; riposa quando sei stanco o ferito; se non sai cosa fare, il pulsante «Piano consigliato» riempie la giornata per te. Premi «Avanti» per tornare al menu e iniziare la tua prima partita. Buon viaggio nel Reame!"},
 	]

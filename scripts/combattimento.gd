@@ -104,6 +104,9 @@ func combatti(k: String) -> void:
 			break
 		if C["quiete"] >= 2:
 			break
+		# tutorial: se tutti i mostri sono stati calmati con la magia, il combattimento finisce subito
+		if r.s.get("tutorial", false) and not mon.is_empty() and mon.all(func(m): return C["magia"]["pace"].has(m["id"])):
+			break
 		r.controlla_vittoria()
 		if r.s["fine"] != "":
 			break

@@ -1716,13 +1716,29 @@ func _apri_modale(titolo: String) -> void:
 	for c in box_modale.get_children():
 		c.queue_free()
 	box_modale.add_child(_lab(titolo, 26, f_tit, C_ROSSO))
-	if tut != null and tut.attivo and not tut.in_attesa:
+	if tut != null and tut.attivo:
 		# nel tutorial la spiegazione entra nella finestra, così non copre nulla
-		var pt := _pannello(Color(0.96, 0.9, 1.0))
-		pt.add_theme_stylebox_override("panel", _stile(Color(0.96, 0.9, 1.0), Color(0.55, 0.15, 0.7), 6, 3))
-		var lt := _lab("GUIDA · " + tut.testo(), 16, f_txt, Color(0.3, 0.05, 0.4))
-		pt.add_child(lt)
-		box_modale.add_child(pt)
+		var testo: String = tut.spiega(str(g.richiesta.get("tipo", ""))) if tut.in_attesa else tut.testo()
+		if testo != "":
+			var pt := _pannello(Color(0.96, 0.9, 1.0))
+			pt.add_theme_stylebox_override("panel", _stile(Color(0.96, 0.9, 1.0), Color(0.55, 0.15, 0.7), 6, 3))
+			var vt := VBoxContainer.new()
+			vt.add_theme_constant_override("separation", 4)
+			pt.add_child(vt)
+			if not tut.in_attesa:
+				vt.add_child(_lab("GUIDA · " + str(tut.corrente().get("lez", "")), 14, f_tit, Color(0.45, 0.1, 0.55)))
+			var lt := _lab(testo, 16, f_txt, Color(0.3, 0.05, 0.4))
+			lt.custom_minimum_size.x = 640
+			lt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			vt.add_child(lt)
+			if not tut.in_attesa and tut.corrente().get("tipo", "") == "ok":
+				# un passo da leggere dentro la finestra: il pulsante Avanti sta qui, non sotto la finestra
+				var hb := HBoxContainer.new()
+				vt.add_child(hb)
+				hb.add_child(_bott("Avanti", func():
+					tut.avanti()
+					_chiede(g.richiesta), 16, true))
+			box_modale.add_child(pt)
 		if tut_guida != null:
 			tut_guida.visible = false
 	modale.visible = true
@@ -1748,12 +1764,32 @@ func _richiesta_si_no(domanda: String) -> void:
 	_ricentra()
 
 func _ricentra() -> void:
+	_tut_evidenzia(box_modale)
 	await get_tree().process_frame
 	var sm: ScrollContainer = modale.get_node("Scorri")
 	var alto: float = min(box_modale.get_combined_minimum_size().y + 4, hud.size.y - 110)
 	sm.custom_minimum_size = Vector2(760, alto)
 	modale.reset_size()
 	modale.position = (hud.size - modale.size) / 2
+
+## Tutorial: borda di viola i pulsanti da toccare nella finestra aperta.
+func _tut_evidenzia(n: Node) -> void:
+	if tut == null or not tut.attivo:
+		return
+	var lista: Array = tut.evid_ui()
+	if lista.is_empty():
+		return
+	for c in n.get_children():
+		if c is Button and not c.has_meta("chiave_plancia"):
+			var t: String = (c as Button).text
+			for x in lista:
+				if str(x) != "" and t.begins_with(str(x)):
+					var st := _stile(Color(0.55, 0.15, 0.7), Color(0.85, 0.45, 1.0), 6, 4)
+					for nome in ["normal", "hover"]:
+						(c as Button).add_theme_stylebox_override(nome, st)
+					(c as Button).add_theme_color_override("font_color", Color(1, 1, 1))
+					break
+		_tut_evidenzia(c)
 
 func _richiesta_tabella(req: Dictionary) -> void:
 	var u := g.umano()
@@ -2164,6 +2200,8 @@ func _richiesta_combattimento(req: Dictionary) -> void:
 # cerchi di attacco a destra, ovali di difesa sotto, quadrati MOVE in basso,
 # tabella di riposizionamento e box dei segnalini usati a lato.
 # Il motore resta l'autorita per assegnazioni, risultati e lanci di dadi.
+var riepilogo_mischia: Label = null
+
 func _plancia_mischia(d: Dictionary) -> void:
 	## Tavola degli scontri (Confrontation Chart del Super Realm) ricostruita in italiano e cliccabile.
 	var scroll: ScrollContainer = modale.get_node("Scorri")
@@ -2198,8 +2236,12 @@ func _plancia_mischia(d: Dictionary) -> void:
 	box_modale.add_child(carta)
 	carta.add_child(tavola)
 	var bottoni := {}
-	var stile_btn := func(colore: Color, sel: bool, ott: bool) -> StyleBoxFlat:
+	var evid_tut: Array = tut.evid_ui() if tut != null and tut.attivo else []
+	var stile_btn := func(colore: Color, sel: bool, ott: bool, chiave := "") -> StyleBoxFlat:
 		var st := _stile(colore.lightened(0.12) if sel else colore, oro if sel else Color(0.75, 0.75, 0.72), 22 if ott else 12, 5 if sel else 2)
+		if not sel and chiave in evid_tut:
+			st.border_color = Color(0.85, 0.45, 1.0)
+			st.set_border_width_all(6)
 		if ott:
 			st.corner_detail = 1
 		return st
@@ -2210,8 +2252,9 @@ func _plancia_mischia(d: Dictionary) -> void:
 		b.custom_minimum_size = dim
 		b.focus_mode = Control.FOCUS_NONE
 		b.disabled = not attivo
+		b.set_meta("chiave_plancia", chiave)
 		for nome in ["normal", "hover", "pressed", "disabled", "focus"]:
-			b.add_theme_stylebox_override(nome, stile_btn.call(colore, false, ott))
+			b.add_theme_stylebox_override(nome, stile_btn.call(colore, false, ott, chiave))
 		var v := VBoxContainer.new()
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2250,7 +2293,7 @@ func _plancia_mischia(d: Dictionary) -> void:
 				"scu": sel = d.get("scudo", false) and mischia["scudo"] == parti[1]
 				"man": sel = mischia["casella"] == parti[1]
 			for nome in ["normal", "hover", "pressed", "focus"]:
-				(info[0] as Button).add_theme_stylebox_override(nome, stile_btn.call(info[1], sel, info[2]))
+				(info[0] as Button).add_theme_stylebox_override(nome, stile_btn.call(info[1], sel, info[2], k))
 		var cosa: String = ("ATTACCO con " if mischia["modo"] == "attacco" else "PARATA con ") + str(nomi_dir[mischia["cerchio"]])
 		riepilogo.text = "La tua giocata:  %s   ·   MANOVRA: %s   ·   SCUDO: %s" % [cosa, nomi_man[mischia["casella"]],
 			("contro " + str(nomi_dir[mischia["scudo"]])) if d.get("scudo", false) else "nessuno"]
@@ -2292,7 +2335,7 @@ func _plancia_mischia(d: Dictionary) -> void:
 	var man_ord := ["charge", "dodge", "duck"]
 	for r in range(3):
 		var dr: String = dirs[r]
-		var ld := _lab(dadi_riga[dr], 13, f_tit, Color(0.75, 0.1, 0.08))
+		var ld := _lab("rosso\n" + str(dadi_riga[dr]).replace(" ", ""), 13, f_tit, Color(0.75, 0.1, 0.08))
 		ld.position = Vector2(8, row_y.call(r) + RH / 2 - 10)
 		ld.custom_minimum_size.x = 56
 		tavola.add_child(ld)
@@ -2313,7 +2356,7 @@ func _plancia_mischia(d: Dictionary) -> void:
 				ct.custom_minimum_size.x = CW - 8
 				ct.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				v.add_child(ct)
-			var tb := _lab("%s e %s" % [nomi_man[mn], nomi_dir[dr]], 11, f_tit, Color(1, 0.95, 0.88))
+			var tb := _lab("%s e %s\nbianco %s" % [nomi_man[mn], nomi_dir[dr], str(dadi_col[mn]).replace(" ", "")], 11, f_tit, Color(1, 0.95, 0.88))
 			tb.custom_minimum_size.x = CW - 8
 			tb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(tb)
@@ -2383,10 +2426,13 @@ func _plancia_mischia(d: Dictionary) -> void:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
 	box_modale.add_child(riepilogo)
+	box_modale.move_child(riepilogo, carta.get_index())
+	riepilogo_mischia = riepilogo
 	aggiorna.call()
 
 func _pannello_mischia(d: Dictionary) -> void:
 	var u := g.umano()
+	riepilogo_mischia = null
 	mischia = {"modo": "attacco", "cerchio": "thrust", "f": [], "m": [], "casella": "dodge", "scudo": "thrust"}
 	var sug: Dictionary = g.ia.mischia(u, d)
 	if sug.has("attacco"):
@@ -2403,8 +2449,9 @@ func _pannello_mischia(d: Dictionary) -> void:
 	box_modale.add_child(_lab("Bersaglio: %s · arma: %s%s · sforzo già usato: %d asterischi (massimo 2)" % [
 		(g.P(bers)["nome"] if bers.begins_with("p") else g.nome_mostro(g.M(bers))) if bers != "" else "nessuno", Dati.nome_arma(d["arma"]),
 		" (da tiro: niente parate)" if d["missile"] else "", d["sforzo"]], 15))
-	box_modale.add_child(_lab("Cosa fare: 1) tocca un ottagono in alto per ATTACCARE (o uno di PARATA); 2) tocca una MANOVRA a destra per schivare; 3) se hai lo scudo, scegli da cosa ti protegge; 4) scegli sotto i segnalini da giocare e premi «Rivela le giocate». La scelta suggerita è già selezionata.", 14, f_txt, Color(0.35, 0.22, 0.12)))
-	box_modale.add_child(_lab("I mostri che ti attaccano compaiono nelle caselle rosse: la riga dice da dove arriva il loro colpo (lo eviti con la manovra della stessa riga), la colonna la loro manovra (la colpisci con l'attacco sopra di essa). Un colpo più veloce va comunque a segno.", 13, f_txt, Color(0.35, 0.22, 0.12)))
+	if tut == null or not tut.attivo:
+		box_modale.add_child(_lab("Cosa fare: 1) tocca un ottagono in alto per ATTACCARE (o uno di PARATA); 2) tocca una MANOVRA a destra per schivare; 3) se hai lo scudo, scegli da cosa ti protegge; 4) premi «Rivela le giocate». La scelta suggerita è già selezionata; i segnalini da giocare si cambiano in fondo alla finestra.", 14, f_txt, Color(0.35, 0.22, 0.12)))
+		box_modale.add_child(_lab("I mostri vengono piazzati nelle caselle rosse DOPO che hai rivelato, con due dadi: il rosso sceglie la riga (da dove arriva il loro colpo: lo eviti con la manovra della stessa riga), il bianco la colonna (la loro manovra: la colpisci con l'attacco sopra di essa). Un colpo più veloce della manovra va comunque a segno.", 13, f_txt, Color(0.35, 0.22, 0.12)))
 	_plancia_mischia(d)
 	if bers != "" and not d["fight"].is_empty():
 		box_modale.add_child(_lab("SEGNALINO FIGHT  ·  Forza e velocità del tuo attacco o della parata", 15, f_tit))
@@ -2420,6 +2467,9 @@ func _pannello_mischia(d: Dictionary) -> void:
 	else:
 		box_modale.add_child(_lab("Nessun segnalino MOVE valido: non puoi eseguire una manovra.", 14))
 	var hb := _riga_bottoni()
+	if riepilogo_mischia != null and is_instance_valid(riepilogo_mischia):
+		# il pulsante sta subito sotto il riepilogo, sopra la tavola: non serve scorrere
+		box_modale.move_child(hb, riepilogo_mischia.get_index() + 1)
 	hb.add_child(_bott("Rivela le giocate", func():
 		var r := {"scudo": mischia["scudo"]}
 		if not mischia["f"].is_empty():
