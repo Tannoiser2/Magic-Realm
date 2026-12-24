@@ -76,15 +76,24 @@ func _giro() -> void:
 				x = [{"a": "A"}, {"a": "R"}]
 			elif testo.find("due volte INCANTO") >= 0:
 				x = [{"a": "E"}, {"a": "E"}]
-			elif testo.find("COMMERCIO") >= 0:
-				x = [{"a": "T"}]
+			elif testo.find("radure evidenziate") >= 0:
+				x = []
+				for k in tut.dati["via"]:
+					x.append({"a": "M", "dest": k})
+				x.append({"a": "S"})
+			elif testo.find("due volte COMMERCIO") >= 0:
+				x = [{"a": "T"}, {"a": "T"}]
+			elif testo.find("INGAGGIO") >= 0:
+				x = [{"a": "HR"}]
 			elif testo.find("RIPOSO") >= 0:
 				x = [{"a": "R"}]
 			else:
 				x = [{"a": "S"}]
 		elif mio:
 			match t:
-				"tabella": x = {"tabella": "saccheggia", "fonte": "m:" + u["dove"]} if testo.find("Saccheggia") >= 0 else {"tabella": "scruta", "radura": u["dove"]}
+				"tabella": x = {"tabella": "saccheggia", "fonte": "s:" + tut.dati["sito_id"]} if testo.find("Saccheggia") >= 0 else {"tabella": "scruta", "radura": u["dove"]}
+				"conferma": x = req["dati"].get("puo", true)
+				"ingaggio": x = {"gruppo": "order"}
 				"adesca": x = []
 				"azione":
 					if testo.find("Fuggi") >= 0:
@@ -116,8 +125,12 @@ func _giro() -> void:
 						if opz[k]["tipo"] == "chit" and opz[k]["i"] == tut.dati["i4"]:
 							x = k
 				"incantesimo_sera": x = {}
-				"commercio": x = {"gruppo": "order", "tipo": "vendi", "oggetti": ["t_lucky_charm"]}
-			if t in ["azione", "adesca", "bersaglio", "incantesimo_sera"]:
+				"commercio":
+					if testo.find("VENDERE") >= 0:
+						x = {"gruppo": "order", "tipo": "vendi", "oggetti": [tut.dati.get("tesoro_id", u["oggetti"][0]["id"])]}
+					else:
+						x = {"gruppo": "order", "tipo": "compra", "merce": 0}
+			if t in ["azione", "adesca", "bersaglio", "incantesimo_sera", "commercio", "ingaggio", "conferma", "tabella"]:
 				await _foto("%s_%d" % [t, tut.i])
 		else:
 			x = g.ia.decidi(u, t, req["dati"])

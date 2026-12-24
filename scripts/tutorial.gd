@@ -227,20 +227,64 @@ func _primo_mostro(tipo: String) -> String:
 			return id
 	return ""
 
+func _scegli_sito() -> void:
+	## il sito con tesori più vicino, a non più di due passi; altrimenti ci si avvicina
+	var k0: String = u()["dove"]
+	var migliore := []
+	var meglio_sito := ""
+	var meglio_k := ""
+	var tessere := [g.tessera(k0)]
+	for kk in g.vicini_di(u(), k0):
+		if not (g.tessera(kk) in tessere):
+			tessere.append(g.tessera(kk))
+	for t in tessere:
+		g._completa_rossi(t, false)
+		for x in g.s["tessere"][str(t)]["rossi"]:
+			var c: Dictionary = Dati.segnalini[x]
+			if c["tipo"] != "sito" or x in u()["siti"]:
+				continue
+			var nome: String = str(c["nome_base"]).to_lower()
+			if g.s["siti_tesori"].get(nome, {}).get("carte", []).is_empty():
+				continue
+			for kk in g.mappa.radure_tessera(t):
+				if Mappa.numero_di(kk) == int(c["radura"]):
+					var via: Array = g.ia.percorso_verso(u(), k0, kk).map(func(z): return z[0]) if kk != k0 else []
+					if via.size() > 0 and via[0] == k0:
+						via.remove_at(0)
+					if meglio_k == "" or via.size() < migliore.size():
+						migliore = via
+						meglio_sito = nome
+						meglio_k = kk
+	if meglio_k == "":
+		return
+	if migliore.size() > 2 or migliore.any(func(z): return g.tipo_radura(z) == "M"):
+		# troppo lontano: il Paladino viene portato a un passo dal sito
+		var vic: Array = g.vicini_di(u(), meglio_k).filter(func(z): return g.tipo_radura(z) != "M")
+		if not vic.is_empty():
+			u()["dove"] = vic[0]
+			migliore = [meglio_k]
+	dati["via"] = migliore
+	dati["S"] = g.nome_r(meglio_k)
+	dati["sito"] = g.arcano.nome_sito(meglio_sito).to_upper()
+	dati["sito_id"] = meglio_sito
+	dati["passi"] = ", ".join(migliore.map(func(z): return g.nome_r(z))) if not migliore.is_empty() else "nessuna: sei già nella radura del sito"
+	g.cambiato.emit()
+
 func _costruisci() -> void:
-	var L1 := "Lezione 1 di 10 · Il tuo eroe"
-	var L2 := "Lezione 2 di 10 · Pianificare e muoversi"
-	var L3 := "Lezione 3 di 10 · Mostri e nascondersi"
-	var L4 := "Lezione 4 di 10 · Il combattimento"
-	var L5 := "Lezione 5 di 10 · Fuggire"
-	var L6 := "Lezione 6 di 10 · La magia"
-	var L7 := "Lezione 7 di 10 · Magia in combattimento"
-	var L8 := "Lezione 8 di 10 · I tesori"
-	var L9 := "Lezione 9 di 10 · I nativi"
-	var L10 := "Lezione 10 di 10 · Come si vince"
+	var L1 := "Lezione 1 di 11 · Il tuo eroe"
+	var L2 := "Lezione 2 di 11 · Pianificare e muoversi"
+	var L3 := "Lezione 3 di 11 · Mostri e nascondersi"
+	var L4 := "Lezione 4 di 11 · Il combattimento"
+	var L5 := "Lezione 5 di 11 · Fuggire"
+	var L6 := "Lezione 6 di 11 · La magia"
+	var L7 := "Lezione 7 di 11 · Magia in combattimento"
+	var L8 := "Lezione 8 di 11 · I tesori"
+	var L9 := "Lezione 9 di 11 · I nativi: commercio"
+	var L10 := "Lezione 10 di 11 · I nativi: ingaggio"
+	var L11 := "Lezione 11 di 11 · Come si vince"
 	passi = [
 		# ---------------------------------------------------------------- 1
-		{"lez": L1, "tipo": "ok", "t": "Benvenuto nel Reame! Questo tutorial è una vera partita di dieci giorni, preparata perché tu veda tutto il gioco: movimento, ricerca, mostri, combattimento, fuga, magia, tesori e nativi. Il riquadro viola della guida dice ogni volta cosa fare e i pulsanti da toccare sono bordati di viola; se sbagli, il gioco ti ferma e spiega perché. Sei il PALADINO, un cavaliere sacro: buon combattente, con armatura e un po' di magia bianca."},
+		{"lez": L1, "tipo": "ok", "t": "Benvenuto nel Reame! Questo tutorial è una vera partita di tredici giorni, preparata perché tu veda tutto il gioco: movimento, ricerca, mostri, combattimento, fuga, magia, siti e tesori, commercio e ingaggio dei nativi. Il riquadro viola della guida dice ogni volta cosa fare e i pulsanti da toccare sono bordati di viola; se sbagli, il gioco ti ferma e spiega perché. Sei il PALADINO, un cavaliere sacro: buon combattente, con armatura e un po' di magia bianca."},
 		{"lez": L1, "tipo": "ok", "t": "La TUA pedina è quella grande con il bordo rosso, sotto il segnalino rosso che fluttua al centro della mappa. La mappa è fatta di tessere esagonali; su ogni tessera ci sono RADURE numerate (i cerchi chiari) unite da sentieri. Ti muovi sempre da una radura all'altra lungo i sentieri. Trascina per spostare la vista, rotellina o due dita per lo zoom e la rotazione; «Centra» torna sulla tua pedina."},
 		{"lez": L1, "tipo": "ok", "t": "A sinistra c'è la tua scheda. I SEGNALINI D'AZIONE sono la tua energia: azzurri per muoverti e schivare, arancioni per combattere, viola per la magia. La lettera è la forza (L leggera, M media, H pesante, T tremenda), il numero la velocità (più basso = più veloce), gli asterischi lo sforzo: ogni asterisco usato si paga con la fatica. A destra la CRONACA racconta ogni tiro di dado: leggila spesso."},
 		# ---------------------------------------------------------------- 2
@@ -384,32 +428,72 @@ func _costruisci() -> void:
 			"valida": func(x): return ""},
 		{"lez": L7, "tipo": "ok", "attendi": "piano", "t": "Combattimento finito senza un graffio. Gli incantesimi d'attacco (come il Fulmine o la Vampata) si lanciano allo stesso modo, scegliendo come bersaglio un mostro; quelli che durano un giorno, come Guarigione, si lanciano anche la sera su te stesso. Ogni incantesimo lega il suo segnalino Magia finché dura. In questo tutorial il lupo ora se ne torna nel bosco."},
 		# ---------------------------------------------------------------- 8
-		{"lez": L8, "tipo": "ok", "attendi": "piano", "t": "I TESORI. Quando scopri un SITO (Tana, Bottino, Altare...) con la ricerca, puoi saccheggiarlo: nella RICERCA compare la scelta «Saccheggia», tiri un dado e prendi la carta di quel numero dalla cima della pila. Funziona allo stesso modo con gli oggetti abbandonati per terra: nella tua radura ce ne sono alcuni.",
+		{"lez": L8, "tipo": "ok", "attendi": "piano", "t": "I TESORI si trovano nei SITI: tane, altari, rovine, segnati sulla mappa da segnalini rossi. Saperlo non basta: devi andare nella radura del sito e trovarlo con la RICERCA (risultato «Scopri segnalini»). Solo dopo puoi saccheggiarlo. Il sito più vicino a te è {sito}, nella radura {S}.",
 			"prepara": func():
 				_togli_mostri()
-				var k: String = u()["dove"]
-				g.s["mucchi"][k] = [{"id": "t_lucky_charm", "attivo": false, "allerta": false, "danno": 0}, {"id": "t_gripping_dust", "attivo": false, "allerta": false, "danno": 0}]
-				g.cambiato.emit()},
+				_scegli_sito()},
+		{"lez": L8, "tipo": "piano", "t": "Pianifica il viaggio: tocca sulla mappa, in ordine, le radure evidenziate dall'anello viola (radure da toccare: {passi}), poi tocca RICERCA e premi «Conferma».",
+			"evid": func(): return dati["via"], "carta": "S",
+			"valida": func(x):
+				var via: Array = dati["via"]
+				if x.size() < via.size() + 1:
+					return "Servono %d movimenti (%s) e poi una RICERCA." % [via.size(), dati["passi"]]
+				for j in range(via.size()):
+					if x[j].get("a") != "M" or x[j].get("dest") != via[j]:
+						return "Il passo %d deve essere un Movimento a %s. Usa «Svuota» e riprova." % [j + 1, g.nome_r(via[j])]
+				if x[via.size()].get("a") != "S":
+					return "Dopo i movimenti tocca RICERCA."
+				return "",
+			"dopo": func(): g.s["dadi"] = [1, 1]},
+		{"lez": L8, "tipo": "risposta", "req": "tabella", "attendi": "tabella", "bottoni": ["Scruta"], "t": "Sei arrivato a {S}. Scegli SCRUTA: con il risultato 1, «Scopri segnalini», trovi i siti di questa radura.",
+			"valida": func(x): return "" if x is Dictionary and x.get("tabella", "") == "scruta" else "Scegli la tabella SCRUTA."},
+		{"lez": L8, "tipo": "ok", "attendi": "piano", "t": "Hai trovato {sito}! Ora il sito è tuo: nessun altro sa dov'è finché non lo cerca a sua volta. Domani lo saccheggi."},
 		{"lez": L8, "tipo": "piano", "t": "Pianifica una RICERCA e premi «Conferma».", "carta": "S",
 			"valida": func(x): return "" if not x.is_empty() and x[0].get("a") == "S" else "La prima attività deve essere RICERCA.",
 			"dopo": func(): g.s["dadi"] = [1, 1]},
-		{"lez": L8, "tipo": "risposta", "req": "tabella", "attendi": "tabella", "bottoni": ["Saccheggia"], "t": "Scegli «Saccheggia: Oggetti abbandonati».",
-			"valida": func(x): return "" if x is Dictionary and x.get("tabella", "") == "saccheggia" else "Scegli il pulsante SACCHEGGIA."},
-		{"lez": L8, "tipo": "ok", "t": "Hai trovato il PORTAFORTUNA: ora è nella tua scheda, sotto Equipaggiamento. Toccalo per leggerne l'effetto (qui: tiri un solo dado su tutte le tabelle, cioè niente più risultati peggiori). Ogni tesoro vale anche ORO, e i GRANDI TESORI (bordo rosso) danno Punti Vittoria. Con la Ricerca puoi anche leggere le RUNE dei siti per imparare nuovi incantesimi."},
+		{"lez": L8, "tipo": "risposta", "req": "tabella", "attendi": "tabella", "bottoni": ["Saccheggia"], "t": "Ora nella Ricerca compare il pulsante «Saccheggia: {sito}». Saccheggiare è un tiro di dado: prendi la carta con quel numero dalla cima della pila del sito (con 1 la prima). Toccalo.",
+			"valida": func(x): return "" if x is Dictionary and x.get("tabella", "") == "saccheggia" and str(x.get("fonte", "")).begins_with("s:") else "Scegli il pulsante SACCHEGGIA del sito."},
+		{"lez": L8, "tipo": "ok", "attendi": "piano", "t": "Bottino: {tesoro}! Lo trovi nella scheda, sotto Equipaggiamento: toccalo per leggere cosa fa. Ogni tesoro vale ORO, i GRANDI TESORI (bordo rosso) danno anche Punti Vittoria, e alcuni siti nascondono RUNE da cui imparare incantesimi (nella Ricerca, «Leggi le rune»). Un sito si può saccheggiare più volte, finché ha carte.",
+			"prepara": func():
+				var ogg: Array = u()["oggetti"]
+				dati["tesoro"] = Dati.nome_arma(ogg[ogg.size() - 1]["id"]) if not ogg.is_empty() else "un oggetto"
+				dati["tesoro_id"] = ogg[ogg.size() - 1]["id"] if not ogg.is_empty() else ""},
 		# ---------------------------------------------------------------- 9
-		{"lez": L9, "tipo": "ok", "attendi": "piano", "t": "I NATIVI (scenario 5): gruppi di soldati, contadini, guardie e predoni che vivono nelle abitazioni. Nella tua radura è arrivato l'ORDINE, i cavalieri sacri: per il Paladino sono AMICHEVOLI. Nella scheda trovi i tuoi rapporti con ogni gruppo: alleato, amichevole, neutrale, ostile, nemico. Gli ostili e i nemici possono bloccarti e attaccarti come i mostri.",
+		{"lez": L9, "tipo": "ok", "t": "I NATIVI (scenario 5): gruppi di soldati, contadini, guardie e predoni che vivono nelle abitazioni. Nella tua radura è arrivato l'ORDINE, i cavalieri sacri: per il Paladino sono AMICHEVOLI. Nella scheda trovi i tuoi rapporti con ogni gruppo: alleato, amichevole, neutrale, ostile, nemico. Ostili e nemici possono bloccarti e attaccarti come i mostri. Per le spese il tuo signore ti ha mandato 40 monete d'oro.",
 			"prepara": func():
 				g.s["scenario"] = 5
+				u()["oro"] = int(u()["oro"]) + 40
 				g.nativi.compari("order", u()["dove"])
 				g.cambiato.emit()},
-		{"lez": L9, "tipo": "piano", "t": "Pianifica COMMERCIO e premi «Conferma».", "carta": "T",
-			"valida": func(x): return "" if not x.is_empty() and x[0].get("a") == "T" else "La prima attività deve essere COMMERCIO."},
-		{"lez": L9, "tipo": "risposta", "req": "commercio", "attendi": "commercio", "bottoni": ["Vendi"], "t": "Vendere non richiede tiri: spunta il PORTAFORTUNA e premi «Vendi all'Ordine gli oggetti scelti». Per COMPRARE invece tiri sulla Tabella degli incontri nella colonna del tuo rapporto: il risultato moltiplica il prezzo (o il gruppo rifiuta, o si offende). Con INGAGGIO puoi pagare un gruppo perché ti segua e combatta con te per 14 giorni.",
+		{"lez": L9, "tipo": "piano", "t": "Oggi fai affari: pianifica due volte COMMERCIO e premi «Conferma». La prima volta venderai, la seconda comprerai.", "carta": "T",
 			"valida": func(x):
-				if x is Dictionary and x.get("tipo", "") == "vendi":
-					return ""
-				return "Per questa lezione VENDI un oggetto all'Ordine."},
+				var n := 0
+				for a in x:
+					if a.get("a") == "T": n += 1
+				return "" if n >= 2 else "Servono due attività COMMERCIO."},
+		{"lez": L9, "tipo": "risposta", "req": "commercio", "attendi": "commercio", "bottoni": ["Vendi"], "t": "VENDERE non richiede tiri: incassi il valore dell'oggetto. Spunta il tesoro che hai appena trovato e premi «Vendi all'Ordine gli oggetti scelti».",
+			"valida": func(x): return "" if x is Dictionary and x.get("tipo", "") == "vendi" else "Prima VENDI un oggetto all'Ordine."},
+		{"lez": L9, "tipo": "risposta", "req": "commercio", "attendi": "commercio", "bottoni": ["Compra"], "t": "COMPRARE invece è una trattativa: tocca «Compra» su un oggetto. Tirerai sulla Tabella degli incontri nella colonna del tuo rapporto (amichevole): il risultato moltiplica il prezzo (x1, x2...), oppure il gruppo rifiuta o si offende. Più il rapporto è buono, migliori sono i prezzi.",
+			"valida": func(x): return "" if x is Dictionary and x.get("tipo", "") == "compra" else "Ora tocca «Compra» su un oggetto dell'Ordine.",
+			"dopo": func(): g.s["dadi"] = [2, 2]},
+		{"lez": L9, "tipo": "risposta", "req": "conferma", "attendi": "conferma", "bottoni": ["Sì", "Va bene"], "t": "Il dado ha dato 2: per un gruppo amichevole significa PREZZO x2. Leggi il prezzo e premi «Sì» per comprare (se l'oro non basta, premi «Va bene»: l'affare salta).",
+			"valida": func(x): return ""},
+		{"lez": L9, "tipo": "ok", "attendi": "piano", "t": "Affare fatto (guarda la Cronaca). Ricorda: si commercia con il CAPO del gruppo, nella sua radura, e i VISITATORI (lo Sciamano, il Mago, il Fabbro...) vendono anche incantesimi e servizi."},
 		# ---------------------------------------------------------------- 10
-		{"lez": L10, "tipo": "ok", "t": "Hai visto tutto il gioco! COME SI VINCE: nello scenario 1 completando per primo le quattro spedizioni; nello scenario 2 restando l'ultimo vivo; negli scenari 3 e 4 arrivando a 10 PUNTI VITTORIA (missioni, siti scoperti, 1 punto ogni 10 Fama e 20 Notorietà, grandi tesori, incantesimi imparati); nello scenario 5 a 12 punti, contando anche 1 punto ogni 30 monete d'oro. Nello scenario 6 scegli tu all'inizio i tuoi traguardi."},
-		{"lez": L10, "tipo": "ok", "t": "Ultimi consigli: inizia dallo scenario 1 e passa al successivo solo quando ti senti sicuro; nasconditi sempre per ultimo; fuggi dai mostri Tremendi finché non hai armi e armature adatte; riposa quando sei stanco o ferito; se non sai cosa fare, il pulsante «Piano consigliato» riempie la giornata per te. Premi «Avanti» per tornare al menu e iniziare la tua prima partita. Buon viaggio nel Reame!"},
+		{"lez": L10, "tipo": "ok", "t": "INGAGGIARE: puoi pagare un gruppo di nativi perché ti segua e combatta al tuo fianco per due settimane. Il prezzo base è la somma della paga dei membri ({costo} monete per l'Ordine), moltiplicata dal tiro sulla Tabella degli incontri. Ti diamo l'oro che serve.",
+			"prepara": func():
+				dati["costo"] = g.nativi.costo_ingaggio("order")
+				u()["oro"] = max(int(u()["oro"]), int(dati["costo"]) + 5)
+				g.cambiato.emit()},
+		{"lez": L10, "tipo": "piano", "t": "Pianifica INGAGGIO e premi «Conferma».", "carta": "HR",
+			"valida": func(x): return "" if not x.is_empty() and x[0].get("a") == "HR" else "La prima attività deve essere INGAGGIO.",
+			"dopo": func(): g.s["dadi"] = [1, 1, 2, 2]},
+		{"lez": L10, "tipo": "risposta", "req": "ingaggio", "attendi": "ingaggio", "bottoni": ["Ordine"], "t": "Tocca l'ORDINE. Il primo dado darà 1, «Occasione»: la trattativa si sposta nella colonna migliore (alleato) e si tira di nuovo; con 2 il prezzo è x1.",
+			"valida": func(x): return "" if x is Dictionary and str(x.get("gruppo", "")) == "order" else "Scegli l'ORDINE."},
+		{"lez": L10, "tipo": "risposta", "req": "conferma", "attendi": "conferma", "bottoni": ["Sì"], "t": "Premi «Sì» per pagare e ingaggiare l'Ordine.",
+			"valida": func(x): return "" if x == true else "Premi «Sì» per ingaggiarli."},
+		{"lez": L10, "tipo": "ok", "attendi": "piano", "t": "L'Ordine è al tuo servizio: i cavalieri ti seguono di radura in radura e, se combatti, si schierano con te e attaccano i tuoi nemici. Dopo 14 giorni tornano liberi. I mostri uccisi dai tuoi ingaggiati non ti danno fama né notorietà, ma ti tengono in vita."},
+		# ---------------------------------------------------------------- 11
+		{"lez": L11, "tipo": "ok", "t": "Hai visto tutto il gioco! COME SI VINCE: nello scenario 1 completando per primo le quattro spedizioni; nello scenario 2 restando l'ultimo vivo; negli scenari 3 e 4 arrivando a 10 PUNTI VITTORIA (missioni, siti scoperti, 1 punto ogni 10 Fama e 20 Notorietà, grandi tesori, incantesimi imparati); nello scenario 5 a 12 punti, contando anche 1 punto ogni 30 monete d'oro. Nello scenario 6 scegli tu all'inizio i tuoi traguardi."},
+		{"lez": L11, "tipo": "ok", "t": "Ultimi consigli: inizia dallo scenario 1 e passa al successivo solo quando ti senti sicuro; nasconditi sempre per ultimo; fuggi dai mostri Tremendi finché non hai armi e armature adatte; riposa quando sei stanco o ferito; se non sai cosa fare, il pulsante «Piano consigliato» riempie la giornata per te. Premi «Avanti» per tornare al menu e iniziare la tua prima partita. Buon viaggio nel Reame!"},
 	]
