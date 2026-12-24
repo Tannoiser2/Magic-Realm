@@ -31,7 +31,7 @@ func decidi(p: Dictionary, tipo: String, d: Dictionary):
 		"viaggiatore": return _viaggiatore(p, d)
 		"assegna_pv": return {}
 		"ingaggio": return _ingaggio(p, d)
-		"conferma": return d.get("puo", false) and d["testo"].find("ingaggi") < 0
+		"conferma": return d.get("puo", false)
 	return null
 
 func vuole_berserk(_p: Dictionary) -> bool:
@@ -69,6 +69,16 @@ func piano(p: Dictionary, d: Dictionary) -> Array:
 		while pl.size() < n:
 			pl.append({"a": "R"})
 		return pl
+	# con i nativi nella radura: prima gli affari (vendere, comprare, ingaggiare)
+	if p.get("ia_t_dove", "") != p["dove"] and r.usa_regola("commercio") and not r.nativi.opzioni_commercio(p).is_empty():
+		var opz: Array = r.nativi.opzioni_commercio(p)
+		if not _da_vendere(p).is_empty() or not _acquisto(p, opz).is_empty():
+			pl.append({"a": "T"})
+			p["ia_t_dove"] = p["dove"]
+	if r.usa_regola("ingaggio") and r.nativi.gruppi_ingaggiati(p).is_empty() and not _ingaggio(p, {"gruppi": r.nativi.opzioni_ingaggio(p)}).is_empty():
+		pl.append({"a": "HR"})
+	if pl.size() >= n:
+		return pl.slice(0, n)
 	var obiettivo := _obiettivo(p)
 	var dest: String = obiettivo.get("dest", "")
 	var percorso: Array = []
@@ -90,8 +100,6 @@ func piano(p: Dictionary, d: Dictionary) -> Array:
 		pl.push_front({"a": "H"})
 		while pl.size() > n:
 			pl.pop_back()
-	if r.usa_regola("commercio") and pl.is_empty() and not _da_vendere(p).is_empty() and not r.nativi.opzioni_commercio(p).is_empty():
-		pl.append({"a": "T"})
 	if r.usa_regola("magia") and _vuole_incantare(p) and pl.size() <= n - 2:
 		pl.append({"a": "E"})
 		pl.append({"a": "E"})
@@ -254,6 +262,12 @@ func _obiettivo(p: Dictionary) -> Dictionary:
 		if dd < bd:
 			bd = dd
 			best = k
+	if best != "" and bd <= 4:
+		return {"dest": best, "cerca": true}
+	if sc >= 3 and r.usa_regola("commercio") and int(p["oro"]) >= 10:
+		var mercato := _mercato_vicino(p, evita)
+		if mercato != "":
+			return {"dest": mercato}
 	if best != "":
 		return {"dest": best, "cerca": true}
 	# esplora: la tessera non ancora scoperta più vicina (nello scenario 1 delle categorie delle missioni)
@@ -283,6 +297,24 @@ func _obiettivo(p: Dictionary) -> Dictionary:
 	if meta != "":
 		return {"dest": meta, "cerca": sc == 1}
 	return {"dest": "", "cerca": true}
+
+func _mercato_vicino(p: Dictionary, evita: Dictionary) -> String:
+	var meta := ""
+	var md := 14
+	for gid in r.s.get("nativi", {}):
+		if r.s["nativi"][gid]["ingaggio"] != "" or r.s["nativi"][gid]["ostili"].has(p["pid"]):
+			continue
+		var k: String = r.nativi._dove_gruppo(gid)
+		if k == "" or k == p.get("ia_t_dove", "") or evita.has(k) or not r.mappa.radure.has(k) or not r.s["tessere"][str(r.tessera(k))]["scoperti"]:
+			continue
+		var g := {"gruppo": gid, "rapporto": Nativi.NOMI_REL[r.nativi.rapporto(p, gid)], "merce": r.nativi.merce(gid)}
+		if _acquisto(p, [g]).is_empty():
+			continue
+		var dd := _distanza(p, p["dove"], k)
+		if dd < md:
+			md = dd
+			meta = k
+	return meta
 
 func _puo_aprire(p: Dictionary) -> bool:
 	if not r.arcano.eff(p, "chiave").is_empty():
@@ -509,10 +541,41 @@ func _viaggiatore(p: Dictionary, d: Dictionary) -> bool:
 	return t in ["M", "T"]
 
 func _commercio(p: Dictionary, d: Dictionary) -> Dictionary:
-	var v := _da_vendere(p)
-	if v.is_empty() or d["gruppi"].is_empty():
+	if d["gruppi"].is_empty():
 		return {}
-	return {"gruppo": d["gruppi"][0]["gruppo"], "tipo": "vendi", "oggetti": v}
+	var v := _da_vendere(p)
+	if not v.is_empty():
+		return {"gruppo": d["gruppi"][0]["gruppo"], "tipo": "vendi", "oggetti": v}
+	return _acquisto(p, d["gruppi"])
+
+func _acquisto(p: Dictionary, gruppi: Array) -> Dictionary:
+	## l'armatura che manca (o un'arma migliore se non ne ha) al prezzo più conveniente
+	var ha := {}
+	for o in p["oggetti"]:
+		ha[o["id"]] = true
+	var armato := false
+	for o in p["oggetti"]:
+		if Dati.oggetti["armi"].has(o["id"]):
+			armato = true
+	var best := {}
+	var bv := 0
+	for g in gruppi:
+		if not (g.get("rapporto", "") in ["Neutrale", "Amichevole", "Alleato"]):
+			continue
+		var lista: Array = g.get("merce", [])
+		for i in range(lista.size()):
+			var x: Dictionary = lista[i]
+			if x["k"] != "o" or ha.has(x["id"]) or int(x["oro"]) > int(p["oro"]):
+				continue
+			var val := 0
+			if Dati.oggetti["armature"].has(x["id"]):
+				val = 10 + int(x["oro"])
+			elif not armato and Dati.oggetti["armi"].has(x["id"]):
+				val = 5 + int(x["oro"])
+			if val > bv:
+				bv = val
+				best = {"gruppo": g["gruppo"], "tipo": "compra", "merce": i}
+	return best
 
 func _ingaggio(p: Dictionary, d: Dictionary) -> Dictionary:
 	for g in d["gruppi"]:
