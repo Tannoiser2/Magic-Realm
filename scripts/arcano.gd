@@ -18,7 +18,7 @@ const DURATE := {"Instant": "istantaneo", "Attack": "attacco", "Combat": "combat
 ## incantesimi che si lanciano solo in combattimento contro altri
 const SOLO_COMBATTIMENTO := ["vampata", "pietre", "fulmine", "ghiaccio", "inondazione", "crollo", "pace", "smussa", "esorcismo", "anima",
 	"incanta_serpente", "guida_bestia", "elementi", "aura_negativa", "perso", "uragano", "sussurro", "evoca_demone",
-	"trasforma", "assorbi", "chiedi_demone", "rianima", "doma_cavallo"]
+	"trasforma", "assorbi", "chiedi_demone", "rianima", "doma_cavallo", "libero"]
 ## incantesimi che agiscono su un luogo (la radura o la tessera dell'incantatore)
 const LUOGO_RADURA := ["montagna", "venti"]
 const LUOGO_TESSERA := ["gelo", "nebbia", "tempesta"]
@@ -646,6 +646,11 @@ func rune(p: Dictionary, fonte: String) -> void:
 		return
 	var t := r.tiro(p, "rune")
 	var ris: String = RUNE[t[0] - 1]
+	# 11.9 Incantesimi più facili: un 5 e un dado sotto il 5 valgono entrambi
+	var anche_maledizione := false
+	if r.avanzata("rune_facili") and t[1].size() == 2 and 5 in t[1] and mini(t[1][0], t[1][1]) < 5:
+		ris = RUNE[mini(t[1][0], t[1][1]) - 1]
+		anche_maledizione = true
 	var nuovo := ""
 	for x in pila:
 		if not (x in p["incantesimi"]):
@@ -668,6 +673,9 @@ func rune(p: Dictionary, fonte: String) -> void:
 			maledici(p, "maledizione")
 		_:
 			r.scrivi("%s legge le rune (dado %d): niente." % [p["nome"], t[0]])
+	if anche_maledizione:
+		r.scrivi("Ma il 5 porta anche una maledizione!", "male")
+		maledici(p, "maledizione")
 	r.cambiato.emit()
 
 func visione_magica(p: Dictionary) -> void:
@@ -875,6 +883,23 @@ func applica_effetto_giorno(p: Dictionary, bersaglio: Dictionary, id: String) ->
 		var td := r.d6()
 		bersaglio["dim_vuln"] = [1, 1, 0, 0, -1, -1][td - 1]
 		r.scrivi("%s cambia dimensione (dado %d): %s." % [bersaglio["nome"], td, ["più duro", "più grande", "più grasso", "più magro", "più piccolo", "più debole"][td - 1]])
+	if e == "fantasma":
+		bersaglio["effetti"]["fase_S"] = fine
+		bersaglio["effetti_inc"]["fase_S"] = bersaglio["effetti_inc"][e].duplicate()
+	if e == "incanta_artefatto":
+		var fatto := false
+		for o in bersaglio["oggetti"]:
+			if o.get("attivo", false) and r.s.get("libri", {}).has(o["id"]):
+				for sp in p.get("incantesimi", []):
+					if not (sp in r.s["libri"][o["id"]]) and sp != id:
+						r.s["libri"][o["id"]].append(sp)
+						r.scrivi("%s ora contiene anche l'incantesimo %s." % [Dati.nome_arma(o["id"]), inc(sp)["nome"]], "bene")
+						fatto = true
+						break
+			if fatto:
+				break
+		if not fatto:
+			r.scrivi("Non c'è nessun libro o artefatto attivo da incantare.")
 	if e == "spine":
 		# il sentiero bloccato: quello verso la radura vicina dove c'è più gente
 		var migliore := {}

@@ -13,9 +13,10 @@ func _init() -> void:
 	for id in Dati.incantesimi:
 		if str(Dati.incantesimi[id].get("eff", "")) != "": inc += 1
 	print("incantesimi lanciabili: ", inc)
-	ok(inc >= 68, "almeno 68 incantesimi lanciabili")
+	ok(inc == 83, "tutti gli 83 incantesimi lanciabili")
 	# dimensione su un personaggio: vulnerabilità +1
 	var v0: int = g.vulnerabilita(p)
+	g.s["dadi"] = [1]
 	g.arcano.applica_effetto_giorno(p, p, "i_alter_size")
 	ok(g.vulnerabilita(p) == mini(4, v0 + 1), "dimensione")
 	# il mondo svanisce: sempre nascosto
@@ -50,6 +51,7 @@ func _init() -> void:
 	mm["forma"] = Arcano.FORME[5].duplicate()
 	ok(str(g.combat._lato(mm)[0]) == "" and int(g.combat._lato(mm)[1]) == 3, "rana")
 	# un personaggio trasformato in leone ha vulnerabilità Pesante
+	p["effetti"].erase("dimensione")
 	p["forma"] = Arcano.FORME[1].duplicate()
 	ok(g.vulnerabilita(p) >= 3, "leone")
 	p.erase("forma")

@@ -293,6 +293,38 @@ func ordina(p: Dictionary, gid: String, resta: bool) -> void:
 	r.scrivi("%s %s." % [gruppo(gid)["nome"], "restano a guardia di " + r.nome_r(_dove_gruppo(gid)) if resta else "tornano a seguire " + p["nome"]])
 	r.cambiato.emit()
 
+## Super 7.7: i capi ingaggiati lasciati a guardia agiscono da soli: ogni giorno saccheggiano
+## un sito aperto e scoperto dal loro padrone nella radura dove si trovano, e gli portano il bottino.
+func lavoro_ingaggiati() -> void:
+	if not r.usa_regola("tesori"):
+		return
+	for gid in r.s.get("nativi", {}):
+		var st: Dictionary = r.s["nativi"][gid]
+		if st["ingaggio"] == "" or not st.get("resta", false):
+			continue
+		var p := r.P(st["ingaggio"])
+		var c := capo(gid)
+		if p.is_empty() or p["morto"] or c.is_empty() or c["morto"] or c["dove"] == "":
+			continue
+		var finta := {"pid": p["pid"], "dove": c["dove"], "siti": p["siti"]}
+		for sito in r.arcano.siti_qui(finta):
+			var sd: Dictionary = r.s["siti_tesori"].get(sito, {})
+			if sd.is_empty() or not sd.get("aperto", false) or sd["carte"].is_empty():
+				continue
+			var n: int = maxi(r.d6(), r.d6())
+			if n > sd["carte"].size():
+				r.scrivi("%s cercano a %s, ma non trovano nulla (dado %d)." % [gruppo(gid)["nome"], r.arcano.nome_sito(sito), n])
+				break
+			var carta = sd["carte"][n - 1]
+			sd["carte"].remove_at(n - 1)
+			if str(carta).begins_with("horse:") or not Arcano.e_tesoro(str(carta)) or Arcano.tesoro(str(carta)).get("taglia", "") == "W":
+				sd["carte"].append(carta)
+				break
+			p["oggetti"].append({"id": str(carta), "attivo": false, "allerta": false, "danno": 0})
+			r.scrivi("%s saccheggiano %s per %s e gli portano %s (dado %d)." % [gruppo(gid)["nome"], r.arcano.nome_sito(sito), p["nome"], Arcano.tesoro(str(carta))["nome"], n], "bene")
+			r.arcano.sincronizza(p)
+			break
+
 func gruppi_ingaggiati(p: Dictionary) -> Array:
 	var a := []
 	for gid in r.s.get("nativi", {}):
@@ -492,6 +524,9 @@ func _vendi(p: Dictionary, gid: String, ids: Array) -> void:
 					if fc is Array and str(fc[1]).to_lower() == gid:
 						p["fama"] += int(fc[0])
 						r.scrivi("%s apprezzano molto %s: +%d Fama." % [gruppo(gid)["nome"], Dati.nome_arma(id), int(fc[0])], "bene")
+						if r.avanzata("valore_affettivo"):
+							cambia_rapporto(p, gid, 1)
+							r.scrivi("Per il valore affettivo del dono, il rapporto con %s migliora." % gruppo(gid)["nome"], "bene")
 				else:
 					var x: Dictionary = o.duplicate()
 					x["attivo"] = false

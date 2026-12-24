@@ -37,5 +37,28 @@ func _init() -> void:
 	g.s["mostri"][mago]["dove"] = p["dove"]
 	g.s["mostri"][mago]["morto"] = false
 	ok("purple" in g.arcano.colori_ingaggiati(p), "colore dei maghi ingaggiati")
+	# capi ingaggiati a guardia: saccheggiano da soli
+	var sito_id := ""
+	for x in Dati.segnalini:
+		if Dati.segnalini[x]["tipo"] == "sito" and g.s["siti_tesori"].has(str(Dati.segnalini[x]["nome_base"]).to_lower()):
+			sito_id = x
+			break
+	var nome_s: String = str(Dati.segnalini[sito_id]["nome_base"]).to_lower()
+	var tt := -1
+	for t in range(40):
+		if sito_id in g.s["tessere"][str(t)]["rossi"]: tt = t
+	if tt >= 0:
+		var kk: String = Mappa.chiave(tt, int(Dati.segnalini[sito_id]["radura"]))
+		g.s["nativi"]["order"]["ingaggio"] = p["pid"]
+		g.s["nativi"]["order"]["resta"] = true
+		for id in g.s["nativi"]["order"]["membri"]:
+			g.s["mostri"][id]["dove"] = kk
+			g.s["mostri"][id]["morto"] = false
+		p["siti"].append(sito_id)
+		g.s["siti_tesori"][nome_s]["aperto"] = true
+		g.s["siti_tesori"][nome_s]["carte"] = ["t_lucky_charm", "t_lucky_charm", "t_lucky_charm", "t_lucky_charm", "t_lucky_charm", "t_lucky_charm"]
+		var n0: int = p["oggetti"].size()
+		g.nativi.lavoro_ingaggiati()
+		ok(p["oggetti"].size() == n0 + 1, "i nativi a guardia saccheggiano")
 	print("PASS: clan, campagne e incantatori nativi" if errori == 0 else "ERRORI %d" % errori)
 	quit()

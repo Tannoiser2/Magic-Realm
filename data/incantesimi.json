@@ -125,8 +125,8 @@
 "tipo": "II",
 "colore": "purple",
 "durata": "Day",
-"testo": "Il personaggio sceglie le attività mentre le esegue.",
-"eff": "",
+"testo": "Domani il bersaglio decide le sue attività quando arriva il suo turno, sapendo già cosa hanno fatto gli altri (invece di scriverle all'alba).",
+"eff": "profezia",
 "img": "incantesimi/i_prophecy.webp"
 },
 "i_stones_fly": {
@@ -545,8 +545,8 @@
 "tipo": "VI",
 "colore": "purple",
 "durata": "Permanent",
-"testo": "Aggiunge un incantesimo a un artefatto.",
-"eff": "",
+"testo": "Aggiunge uno degli incantesimi dell'incantatore a un libro o artefatto attivo che possiede: chi lo tiene potrà impararlo leggendone le rune.",
+"eff": "incanta_artefatto",
 "img": "incantesimi/i_enchant_artifact.webp"
 },
 "i_enchant_weapon": {
@@ -595,8 +595,8 @@
 "tipo": "VI",
 "colore": "purple",
 "durata": "Day",
-"testo": "Crea un fantasma che agisce per il bersaglio.",
-"eff": "",
+"testo": "Domani un fantasma agisce per il bersaglio: gli dà una fase in più, solo per la RICERCA.",
+"eff": "fantasma",
 "img": "incantesimi/i_phantasm.webp"
 },
 "i_transform": {
@@ -665,8 +665,8 @@
 "tipo": "VII",
 "colore": "black",
 "durata": "Combat",
-"testo": "Lancia l'incantesimo di un sito.",
-"eff": "",
+"testo": "In combattimento lancia l'incantesimo d'attacco di un sito scoperto nella radura (Fulmine, Dardo di ghiaccio, Vampata o Pietre volanti) sul bersaglio.",
+"eff": "libero",
 "img": "incantesimi/i_free_spell.webp"
 },
 "i_join": {

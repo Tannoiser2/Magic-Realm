@@ -16,7 +16,7 @@ Data della verifica: 10 novembre 2026.
 | 2.3.3 Cavalli | OK | da scenario 5: cavalli dei nativi (Chart of Clans), carico, movimento, manovre |
 | 2.3.4-2.3.5 Armi e armature | OK | |
 | 2.3.6-2.3.7 Tesori | OK | tutti i 152 tesori hanno un effetto, presi dalla lista dei tesori del regolamento Super (testo estratto dal mod di Tabletop Simulator). Semplificati: Segugio (non è un ingaggiato), Liuto del bardo (non esiste l'offrire da bere), Vele (l'acqua costa una fase invece di dare due mosse) |
-| 2.3.8 Incantesimi | SEMPL. | 79 su 83 si lanciano. Mancano: Profezia, Incanta artefatto, Fantasma, Incantesimo libero. Semplificati: Spine (il sentiero lo sceglie il gioco), Chiedi al demone (scopre una tessera vicina) |
+| 2.3.8 Incantesimi | OK | tutti gli 83 si lanciano. Semplificati: Spine (il sentiero lo sceglie il gioco), Chiedi al demone (scopre una tessera vicina), Profezia (il piano si decide all'inizio del turno), Fantasma (una fase di Ricerca in più), Incantesimo libero (solo incantesimi d'attacco del sito) |
 | 2.3.9 Artefatti e libri degli incantesimi | OK | si leggono con la Ricerca (rune) |
 | 2.4 Scheda di preparazione (guarnigioni, visitatori, tesori nei tesori) | SEMPL. | i «tesori nei tesori» sono ridotti a carte casuali nel sito |
 | 2.5-2.6 Pezzi del personaggio, diario | OK | scheda personaggio e registro a schermo |
@@ -62,7 +62,7 @@ Data della verifica: 10 novembre 2026.
 | 7.4 Nascondersi | OK | |
 | 7.5 Ricerca (tabelle) | OK | |
 | 7.6 Commercio | OK | scenario 5 |
-| 7.7 Ingaggio | SEMPL. | gli incantatori ingaggiati danno il loro colore (senza il limite di una volta al giorno); ai gruppi ingaggiati si può ordinare di seguirti o di restare a guardia di una radura, ma i capi non registrano attività proprie |
+| 7.7 Ingaggio | SEMPL. | gli incantatori ingaggiati danno il loro colore; ai gruppi si può ordinare di seguirti o di restare in una radura, dove saccheggiano da soli i siti aperti e ti portano il bottino; non si muovono da soli |
 | 7.8 Riposo | OK | |
 | 7.9 Allerta | OK | |
 | 7.10 Incanto (tessere e segnalini) | OK | |
@@ -108,12 +108,12 @@ Data della verifica: 10 novembre 2026.
 
 | Regola | Stato |
 | --- | --- |
-| 10.1 Ferite gravi | MANCA |
+| 10.1 Ferite gravi | OK (facoltativa, partita libera) |
 | 10.2 Taglie | MANCA |
 | 10.3 Cavalli dispersi | MANCA |
-| 10.4 Capi protetti | MANCA |
+| 10.4 Capi protetti | SEMPL. (facoltativa: il capo non si colpisce finché ha la scorta; manca il nascondiglio) |
 | 10.5 Nativi vaganti a tema | MANCA |
-| 10.6 Valore affettivo | MANCA |
+| 10.6 Valore affettivo | SEMPL. (facoltativa: vale per la vendita) |
 | 10.7 Credito | MANCA |
 | 10.8 Missioni e compiti a terra | MANCA |
 | 10.9 Equitazione | MANCA |
@@ -133,17 +133,17 @@ Data della verifica: 10 novembre 2026.
 | 11.5-11.6 Sviluppo ed esteso | MANCA |
 | 11.7 Combattere con due armi | MANCA |
 | 11.8 Teste di drago | MANCA |
-| 11.9 Incantesimi più facili da imparare | MANCA |
+| 11.9 Incantesimi più facili da imparare | OK (facoltativa) |
 | 11.10 Gittata | MANCA |
 | 11.11 Eventi | MANCA |
 | 11.12 Commercio esteso | MANCA |
-| 11.13 Messo alle strette | MANCA |
+| 11.13 Messo alle strette | OK (facoltativa) |
 
 ## Riepilogo
 
 - Regole base (sezioni 2-9): 67 voci. OK 56, semplificate 11, mancanti 0.
-- Restano semplificati soprattutto: 4 incantesimi non lanciabili, capi ingaggiati senza attività proprie, i personaggi guidati dal computer.
-- Regole avanzate e opzionali (sezioni 10-11): 25 voci, 24 mancanti e 1 semplificata. Non servono per i sei scenari.
+- Restano semplificati soprattutto: i capi ingaggiati (non si muovono da soli), alcuni incantesimi e i personaggi guidati dal computer.
+- Regole avanzate e opzionali (sezioni 10-11): 25 voci; 5 si possono attivare nella partita libera (Ferite gravi, Capi protetti, Valore affettivo, Incantesimi più facili, Messo alle strette), le altre mancano.
 - Fonte del testo: il regolamento Super contenuto nel mod di Tabletop Simulator della cartella Ludoteca/Magic Realm.
 
 ## Test

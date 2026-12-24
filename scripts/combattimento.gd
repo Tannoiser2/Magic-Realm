@@ -327,6 +327,14 @@ func _round() -> bool:
 			if q != p and (not q["nascosto"] or p["nemici"]):
 				bers.append(q["pid"])
 		for m in _mostri_qui(k):
+			# 10.4 Capi protetti: un capo non ingaggiato non si colpisce finché ci sono i suoi uomini
+			if r.avanzata("capi_protetti") and m.has("nativo") and str(m["id"]).ends_with("_hq"):
+				var scorta := false
+				for m2 in _mostri_qui(k):
+					if m2 != m and m2.get("nativo", "") == m["nativo"]:
+						scorta = true
+				if scorta:
+					continue
 			bers.append(m["id"])
 		if bers.is_empty():
 			continue
@@ -381,6 +389,19 @@ func _round() -> bool:
 	for p in _in_lotta():
 		if await _fatica_ferite(p):
 			ev = true
+	# 11.13 Messo alle strette: chi sopravvive con la manovra giusta fa tornare il mostro sul lato normale
+	if r.avanzata("messo_strette"):
+		var giusta := {"thrust": "dodge", "swing": "duck", "smash": "charge"}
+		for mid in C["assegnati"]:
+			var mt := r.M(mid)
+			var bp: String = C["assegnati"][mid]
+			if mt.is_empty() or mt["morto"] or int(mt["lato"]) != 1 or Dati.tipo_mostro(mt["tipo"])["peso"] != "T" or not bp.begins_with("p") or _pg(bp)["morto"]:
+				continue
+			var man: String = C["uso"].get(bp, {}).get("manovra", {}).get("casella", "")
+			if C["pos"].has(mid) and giusta.get(C["pos"][mid]["riga"], "") == man:
+				mt["lato"] = 0
+				C["colpi_t"].erase(mid)
+				r.scrivi("%s sfugge alla presa di %s!" % [_nome(bp), r.nome_mostro(mt)], "bene")
 	# cambi di tattica dei mostri tremendi
 	for mid in C["colpi_t"]:
 		var m := r.M(mid)
@@ -980,6 +1001,12 @@ func _colpisci_pg(q: Dictionary, c: Dictionary, attaccante) -> bool:
 		vq += 1
 	if C.has("magia") and C["magia"]["protezione"].has(q["pid"]):
 		vq += 1
+	if h == vq and r.avanzata("ferite_gravi"):
+		# 10.1: un colpo pari alla vulnerabilità dà ferite gravi invece della morte
+		var tg := r.tiro(q, "ferite")
+		u["ferite"] += int(tg[0]) * 2
+		r.scrivi("%s colpisce %s con danno %s%s: ferita grave, %d ferite!" % [chi, q["nome"], Dati.NOMI_PESO[Dati.peso_s(h)], testo, int(tg[0]) * 2], "male")
+		return false
 	if h >= vq:
 		r.scrivi("%s colpisce %s con danno %s%s: è uccis{oa}!" % [chi, q["nome"], Dati.NOMI_PESO[Dati.peso_s(h)], testo], "male")
 		u["ucciso_da"] = c["da"]
@@ -1382,6 +1409,22 @@ func _risolvi_incantesimi() -> bool:
 					best_m["rianimato"] = true
 					r.scrivi("%s si rialza come non morto e combatte per %s!" % [r.nome_mostro(best_m), p["nome"]], "bene")
 					ev = true
+			"libero":
+				var fatto_l := false
+				for sito in r.arcano.siti_qui(p):
+					var stl: Dictionary = r.s["siti_tesori"].get(sito, {})
+					for sp in stl.get("inc", []):
+						var es: String = Arcano.inc(sp)["eff"]
+						var parm := {"fulmine": [2, 3, 18], "ghiaccio": [1, 3, 13], "vampata": [1, 3, 13], "pietre": [1, 1, 15]}
+						if parm.has(es) and b != "" and b != p["pid"]:
+							r.scrivi("%s libera l'incantesimo %s del sito." % [p["nome"], Arcano.inc(sp)["nome"]], "bene")
+							if await _colpo_magico(p, b, parm[es][0], parm[es][1], parm[es][2]): ev = true
+							fatto_l = true
+							break
+					if fatto_l:
+						break
+				if not fatto_l:
+					r.scrivi("Nessun sito scoperto qui ha un incantesimo d'attacco da liberare.")
 			"doma_cavallo":
 				if b.begins_with("p"):
 					var cav: Dictionary = r._cavallo_cavalcato(_pg(b))

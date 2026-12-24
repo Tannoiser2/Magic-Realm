@@ -73,7 +73,7 @@ const GUIDA_CFG := "user://guida_magicrealm.cfg"
 const SCENARI := [1, 2, 3, 4, 5, 6]
 var modo_mossa := false
 var codice := ""
-var scelte_menu := {"edizione": "super", "scenario": 3, "pg": "amazzone", "rivali": 2, "partita_libera": false, "durata_libera": 84, "incontro_classico": 4, "partenza": ""}
+var scelte_menu := {"edizione": "super", "scenario": 3, "pg": "amazzone", "rivali": 2, "partita_libera": false, "durata_libera": 84, "incontro_classico": 4, "partenza": "", "avanzate": []}
 var mischia := {}
 var edizione_portale := "" # "super" o "classico" per le build sul sito; vuoto in Godot locale
 
@@ -909,6 +909,19 @@ func _mostra_menu() -> void:
 		durata.add_child(_lab_riga("Durata:"))
 		for giorni in [28, 56, 84]:
 			durata.add_child(_bott("%d giorni" % giorni, func(): _scegli_menu("durata_libera", giorni), 18, int(scelte_menu["durata_libera"]) == giorni))
+		# regole avanzate e opzionali (sezioni 10 e 11 del regolamento Super)
+		var av := HFlowContainer.new()
+		av.add_theme_constant_override("h_separation", 6)
+		av.add_theme_constant_override("v_separation", 4)
+		v.add_child(av)
+		av.add_child(_lab_riga("Regole avanzate:"))
+		for x in Reame.REGOLE_AVANZATE:
+			var on: bool = x[0] in scelte_menu["avanzate"]
+			av.add_child(_bott(x[1], func():
+				var l: Array = scelte_menu["avanzate"]
+				if x[0] in l: l.erase(x[0])
+				else: l.append(x[0])
+				_mostra_menu(), 15, on))
 	# personaggio
 	v.add_child(_lab("Personaggio", 24, f_tit))
 	var grid := GridContainer.new()
@@ -1037,6 +1050,7 @@ func _nuova_partita() -> void:
 			g.nuova(sc, scelte_menu["pg"], rivali, rng.randi())
 			if libera:
 				g.s["partita_libera"] = true
+				g.s["avanzate"] = scelte_menu["avanzate"].duplicate()
 				g.s["giorni_max"] = int(scelte_menu["durata_libera"]))
 
 func _nuovo_codice(rng: RandomNumberGenerator) -> String:
@@ -1686,7 +1700,7 @@ func _pannello_piano() -> void:
 	if g.usa_regola("ingaggio"):
 		for gid in g.nativi.gruppi_ingaggiati(u):
 			var resta: bool = g.s["nativi"][gid].get("resta", false)
-			hb2.add_child(_bott(("%s: tornate con me" if resta else "%s: restate qui") % Nativi.gruppo(gid)["nome"], func():
+			hb2.add_child(_bott(("%s: tornate con me" if resta else "%s: restate qui (e saccheggiate)") % Nativi.gruppo(gid)["nome"], func():
 				g.nativi.ordina(u, gid, not resta)
 				_pannello_piano(), 14))
 	if tut == null or not tut.attivo:

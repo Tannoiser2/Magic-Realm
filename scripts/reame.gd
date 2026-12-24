@@ -738,6 +738,13 @@ func gioca() -> void:
 	in_corso = false
 	cambiato.emit()
 
+## Regole avanzate e opzionali del Super che si possono scegliere nella partita libera
+const REGOLE_AVANZATE := [["ferite_gravi", "Ferite gravi (10.1)"], ["valore_affettivo", "Valore affettivo (10.6)"],
+	["capi_protetti", "Capi protetti (10.4)"], ["rune_facili", "Incantesimi più facili (11.9)"], ["messo_strette", "Messo alle strette (11.13)"]]
+
+func avanzata(id: String) -> bool:
+	return id in s.get("avanzate", [])
+
 ## Regola 9.2: il giocatore si ritira; la partita finisce con il punteggio attuale
 func ritira() -> void:
 	var u := umano()
@@ -948,6 +955,11 @@ func esegui_turno(p: Dictionary) -> void:
 	var seguitori: Array = _seguitori_di(p)
 	s["attivo"] = p["pid"]
 	scrivi("Turno di %s." % p["nome"], "turno")
+	if usa_regola("magia") and arcano.effetto(p, "profezia"):
+		var nuovo = await decidi(p, "piano", {"fasi": fasi_disponibili(p)})
+		if nuovo is Array and not nuovo.is_empty():
+			p["piano"] = nuovo
+			scrivi("Grazie alla Profezia, %s decide ora cosa fare." % p["nome"], "bene")
 	if (s["scenario"] >= 2 or e_classico()) and p["nascosto"]:
 		p["nascosto"] = false
 	for q in seguitori:
@@ -1618,6 +1630,7 @@ func mezzanotte() -> void:
 	if usa_regola("magia"):
 		arcano.scadenze()
 	if usa_regola("nativi"):
+		nativi.lavoro_ingaggiati()
 		nativi.fine_giorno()
 	if s["scenario"] >= 6 and s["giorno"] % 28 == 0:
 		viaggi.fine_mese()
