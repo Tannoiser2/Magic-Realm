@@ -90,12 +90,15 @@ func piano(p: Dictionary, d: Dictionary) -> Array:
 		pl.append({"a": "E"})
 		pl.append({"a": "E"})
 	var arrivo: String = pl[pl.size() - 1].get("dest", p["dove"]) if not pl.is_empty() else p["dove"]
-	if r.s["scenario"] >= 3 and not obiettivo.get("caccia", false) and _pericolo(p, r.tessera(arrivo)) > 0 and pl.size() <= n - 2:
+	if r.s["scenario"] >= 3 and not obiettivo.get("caccia", false) and _pericolo(p, r.tessera(arrivo)) > 0 and pl.size() <= n - 3 and not pl.any(func(x): return x.get("a", "") == "H"):
 		pl.append({"a": "H"})
 	var resto := n - pl.size()
 	var arrivato: bool = percorso.is_empty() or (pl.size() > 0 and pl[pl.size() - 1].get("dest", "") == dest)
+	var gia_nascosto: bool = pl.any(func(x): return x.get("a", "") == "H")
 	for i in range(resto):
-		if r.s["scenario"] >= 3 and i == resto - 1 and not obiettivo.get("caccia", false):
+		if obiettivo.get("cerca", false) and arrivato and (gia_nascosto or i < resto - 1 or r.s["scenario"] < 3):
+			pl.append({"a": "S"})
+		elif r.s["scenario"] >= 3 and i == resto - 1 and not obiettivo.get("caccia", false) and not gia_nascosto:
 			pl.append({"a": "H"})
 		elif obiettivo.get("cerca", false) and arrivato:
 			pl.append({"a": "S"})
@@ -493,6 +496,10 @@ func _viaggiatore(p: Dictionary, d: Dictionary) -> bool:
 	var t: String = Viaggi.v(d["id"]).get("tipo", "")
 	if t == "N":
 		return int(p["oro"]) >= 3
+	if t == "C":
+		# una campagna conviene solo se i nemici sono gruppi che il personaggio può affrontare
+		var c: Dictionary = Viaggi.CAMPAGNE.get(d["id"], {})
+		return not c.is_empty() and c["nemici"].size() <= 2 and not c.has("mostri") and _potenza(p) >= 3
 	return t in ["M", "T"]
 
 func _commercio(p: Dictionary, d: Dictionary) -> Dictionary:

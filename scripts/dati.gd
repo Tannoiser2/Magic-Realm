@@ -42,13 +42,23 @@ static func carica() -> void:
 	incantesimi = _json("res://data/incantesimi.json")
 	nativi = _json("res://data/nativi.json")
 	viaggiatori = _json("res://data/viaggiatori.json")
-	# i nativi combattono come le pedine dei mostri: registro i loro tipi
+	# i nativi combattono come le pedine dei mostri: registro i loro tipi.
+	# Super 8.9.1.f: gli incantatori nativi lanciano il loro incantesimo al posto dell'attacco
+	var incantatori := {"mages": ["L3***", true, null], "pagans": ["L4*", true, null], "coven": ["V2", false, "maledizione"], "cultists": ["V3", false, "demone"]}
 	for gid in nativi["gruppi"]:
 		var g: Dictionary = nativi["gruppi"][gid]
 		for m in g["membri"]:
+			if m["tipo"] == "Caster" and incantatori.has(gid):
+				var ci: Array = incantatori[gid]
+				m = m.duplicate(true)
+				m["luce"] = [ci[0], m["luce"][1]]
+				if gid == "coven":
+					m["buio"] = [ci[0], m["buio"][1]]
+				m["missile"] = ci[1]
+				m["incant_n"] = ci[2]
 			mostri["tipi"][m["id"]] = {"nome": "%s (%s)" % [m["tipo_it"], g["nome"]], "plurale": g["nome"], "peso": m["peso"],
 				"chiaro": m["luce"], "scuro": m["buio"], "fama": 0, "noto": m["noto"], "oro": m["oro"], "lung": [m["lung"], m["lung"]],
-				"armato": m["armato"], "vola": false, "missile": [m["missile"] and m["luce"][0] != "", m["missile"]], "incant": null, "extra": null, "nativo": gid}
+				"armato": m["armato"], "vola": false, "missile": [m["missile"] and m["luce"][0] != "", m["missile"] and m["buio"][0] != "" and str(m["buio"][0]).substr(0, 1) != "V"], "incant": m.get("incant_n"), "extra": null, "nativo": gid}
 	_pronti = true
 
 static func _json(p: String):

@@ -396,7 +396,7 @@
 "noto": 15,
 "oro": 17,
 "eff": {
-"pentagramma": true
+"talismano": true
 },
 "img": "tesori/t_talisman.webp"
 },
@@ -432,7 +432,9 @@
 "noto": -15,
 "oro": 21,
 "eff": {
-"undado": "rune"
+"mod": {
+"saccheggia": -1
+}
 },
 "img": "tesori/t_scribe_spectacles.webp"
 },
@@ -631,9 +633,7 @@
 "noto": 8,
 "oro": 23,
 "eff": {
-"mod": {
-"rune": -1
-}
+"scheggia": true
 },
 "img": "tesori/t_crystal_shard.webp"
 },
@@ -684,7 +684,7 @@
 "noto": 15,
 "oro": 54,
 "eff": {
-"colore": "grey"
+"prisma": true
 },
 "img": "tesori/t_color_prism.webp"
 },
@@ -735,7 +735,9 @@
 "noto": 9,
 "oro": 17,
 "eff": {
-"colore": "black"
+"mod": {
+"visione": -1
+}
 },
 "img": "tesori/t_bag_of_bones.webp"
 },
@@ -1598,9 +1600,7 @@
 "noto": 4,
 "oro": 7,
 "eff": {
-"mod": {
-"cerca": -1
-}
+"mappa_reame": true
 },
 "img": "tesori/t_realm_map.webp"
 },
@@ -1753,8 +1753,7 @@
 "oro": 4,
 "eff": {
 "pozione": true,
-"para": "tutti",
-"pa": "H"
+"pietra": true
 },
 "img": "tesori/t_ointment_of_stone.webp"
 },
@@ -1770,8 +1769,7 @@
 "oro": 4,
 "eff": {
 "pozione": true,
-"para": "tutti",
-"pa": "H"
+"pietra": true
 },
 "img": "tesori/t_ointment_of_stone_2.webp"
 },
@@ -1911,8 +1909,7 @@
 "noto": -5,
 "oro": 7,
 "eff": {
-"para": "swing",
-"pa": "M"
+"catene": true
 },
 "img": "tesori/t_links.webp"
 },
@@ -2140,8 +2137,7 @@
 "noto": 0,
 "oro": 3,
 "eff": {
-"pozione": true,
-"stella": 1
+"monouso": "zanna_marcita"
 },
 "img": "tesori/t_decayed_fang.webp"
 },
@@ -2241,8 +2237,7 @@
 "noto": 20,
 "oro": 7,
 "eff": {
-"spiriti": true,
-"colore": "black"
+"ossa": true
 },
 "img": "tesori/t_bone_necklace.webp"
 },

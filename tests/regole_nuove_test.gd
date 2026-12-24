@@ -33,6 +33,18 @@ func _init() -> void:
 	g.s["mostri"][mid]["morto"] = false
 	g.arcano.lancia_istantaneo(p, p, "i_whistle_for_monsters")
 	ok(g.s["mostri"][mid]["dove"] == p["dove"], "fischio")
+	# meditazione: applica uno degli esiti della tabella
+	g.s["dadi"] = [4]
+	g.arcano.applica_effetto_giorno(p, p, "i_meditate")
+	ok(g.arcano.effetto(p, "fase_*"), "meditazione energia")
+	# scatena il potere: i segnalini magia diventano anche di combattimento
+	g.arcano.applica_effetto_giorno(p, p, "i_unleash_power")
+	g.combat.C = {"uso": {p["pid"]: {"usati": {}, "bersaglio": "", "sforzo": 0}}, "assegnati": {}}
+	var om: Dictionary = g.combat._opzioni_mischia(p)
+	var g_in_f := false
+	for i in om["fight"]:
+		if p["chits"][i]["tipo"] == "G": g_in_f = true
+	ok(g_in_f, "magia come combattimento")
 	# ritiro
 	g.ritira()
 	ok(g.s["fine"] == "ritiro", "ritiro")

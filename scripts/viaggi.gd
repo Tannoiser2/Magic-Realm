@@ -10,6 +10,22 @@ const NOMI_CAT := {"grandi": "Grandi tesori", "inc": "Incantesimi", "fama": "Fam
 const UNITA := {"grandi": 1, "inc": 2, "fama": 10, "noto": 20, "oro": 30}
 const TIPI := {"N": "Nomade", "M": "Missione", "T": "Compito", "V": "Visitatore", "C": "Campagna"}
 
+## Super 7.2.4.f: le campagne. Costo in fama/notorietà, soci (alleati) e nemici da uccidere entro fine mese.
+const CAMPAGNE := {
+	"quest": {"fama": 0, "noto": 20, "soci": ["order"], "nemici": [], "mostri": ["drago", "drago_volante", "drago_t", "drago_volante_t"]},
+	"pillage": {"fama": 0, "noto": 10, "soci": ["bashkars"], "nemici": ["patrol", "soldiers"]},
+	"raid": {"fama": 8, "noto": 0, "soci": ["lancers", "woodfolk"], "nemici": ["bashkars", "rogues"]},
+	"revolt": {"fama": 0, "noto": 35, "soci": ["lancers", "woodfolk", "bashkars", "rogues"], "nemici": ["soldiers", "guard", "patrol", "company"]},
+	"war": {"fama": 10, "noto": 15, "soci": ["soldiers", "guard", "patrol"], "nemici": ["company", "bashkars", "rogues"]},
+	"conquer": {"fama": 0, "noto": 40, "soci": ["soldiers", "guard", "patrol", "company"], "nemici": ["woodfolk", "lancers", "bashkars", "rogues"]},
+	"challenge": {"fama": 0, "noto": 30, "soci": ["aborigines", "lancers", "woodfolk"], "nemici": ["bashkars", "company", "hunters"]},
+	"confront": {"fama": 0, "noto": 25, "soci": ["bashkars", "company", "hunters"], "nemici": ["aborigines", "lancers", "woodfolk"]},
+	"dominate": {"fama": 0, "noto": 15, "soci": ["company", "woodfolk"], "nemici": ["dwarves", "hunters"]},
+	"hunt": {"fama": 0, "noto": 20, "soci": ["mages"], "nemici": [], "mostri": ["colosso", "titano"]},
+	"liberate": {"fama": 8, "noto": 0, "soci": ["zealots"], "nemici": ["coven", "cultists"]},
+	"skirmish": {"fama": 8, "noto": 20, "soci": ["guard", "hunters", "patrol", "soldiers"], "nemici": ["bandits", "bashkars", "company", "elves"]},
+}
+
 func _init(reame: Reame) -> void:
 	r = reame
 
@@ -88,6 +104,13 @@ func fine_turno(p: Dictionary) -> void:
 		if d["tipo"] == "M" and not (id in p.get("presi", [])) and int(p["noto"]) >= 10:
 			if await r.decidi(p, "viaggiatore", {"id": id, "testo": "Prendere la missione «%s» per 10 punti Notorietà? Portala a destinazione entro la fine del mese." % d["nome"]}):
 				_prendi_missione(p, id)
+		elif d["tipo"] == "C" and CAMPAGNE.has(id) and not (id in p.get("presi", [])) and p.get("campagna", {}).is_empty() and puo_campagna(p, id):
+			var cc: Dictionary = CAMPAGNE[id]
+			var costo := []
+			if int(cc["fama"]) > 0: costo.append("%d Fama" % int(cc["fama"]))
+			if int(cc["noto"]) > 0: costo.append("%d Notorietà" % int(cc["noto"]))
+			if await r.decidi(p, "viaggiatore", {"id": id, "testo": "Prendere la campagna «%s» per %s? %s Entro la fine del mese." % [d["nome"], " e ".join(costo), descrivi_campagna(id)]}):
+				_prendi_campagna(p, id)
 		elif d["tipo"] == "T" and not (id in p.get("presi", [])) and int(p["fama"]) >= 5 and p.get("compito", {}).is_empty():
 			if await r.decidi(p, "viaggiatore", {"id": id, "testo": "Prendere il compito «%s» per 5 punti Fama? Visita le radure di quattro siti entro la fine del mese." % d["nome"]}):
 				_prendi_compito(p, id)
@@ -110,6 +133,89 @@ func _prendi_missione(p: Dictionary, id: String) -> void:
 	r.s["viaggi"][id]["dove"] = ""
 	r.scrivi("%s prende la missione %s: portarla a %s (%d oro)." % [p["nome"], d["nome"], Dati.ABITAZIONI[dw], oro], "bene")
 
+static func descrivi_campagna(id: String) -> String:
+	var c: Dictionary = CAMPAGNE[id]
+	var nomi := func(l: Array) -> String: return ", ".join(l.map(func(g): return Nativi.gruppo(g)["nome"]))
+	var t := ""
+	if not c["soci"].is_empty():
+		t += "Diventano tuoi alleati: %s. " % nomi.call(c["soci"])
+	if not c["nemici"].is_empty():
+		t += "Devi uccidere tutti: %s." % nomi.call(c["nemici"])
+	if c.has("mostri"):
+		t += " Devi uccidere tutti i %s sulla mappa." % ("draghi" if id == "quest" else "Colossi e Titani")
+	return t
+
+func _nemici_vivi(id: String) -> int:
+	var c: Dictionary = CAMPAGNE[id]
+	var n := 0
+	for mid in r.s["mostri"]:
+		var m: Dictionary = r.s["mostri"][mid]
+		if m["morto"] or m["dove"] == "":
+			continue
+		if m.get("nativo", "") in c["nemici"] or (c.has("mostri") and m["tipo"] in c["mostri"]):
+			n += 1
+	return n
+
+func puo_campagna(p: Dictionary, id: String) -> bool:
+	var c: Dictionary = CAMPAGNE[id]
+	if int(c["fama"]) > 0 and int(p["fama"]) - int(c["fama"]) < mini(0, int(p["fama"])):
+		return false
+	if int(c["noto"]) > 0 and int(p["noto"]) - int(c["noto"]) < mini(0, int(p["noto"])):
+		return false
+	return _nemici_vivi(id) > 0
+
+func _prendi_campagna(p: Dictionary, id: String) -> void:
+	var c: Dictionary = CAMPAGNE[id]
+	p["fama"] -= int(c["fama"])
+	p["noto"] -= int(c["noto"])
+	p["presi"] = p.get("presi", []) + [id]
+	p["campagna"] = {"id": id, "soci": c["soci"].duplicate()}
+	r.s["viaggi"][id]["chi"] = p["pid"]
+	r.s["viaggi"][id]["dove"] = ""
+	r.scrivi("%s prende la campagna %s. %s" % [p["nome"], v(id)["nome"], descrivi_campagna(id)], "bene")
+
+func rapporto_campagna(p: Dictionary, gid: String) -> int:
+	## 99 = nessun effetto
+	var cp: Dictionary = p.get("campagna", {})
+	if cp.is_empty():
+		return 99
+	if gid in cp["soci"]:
+		return 2
+	if gid in CAMPAGNE[cp["id"]]["nemici"]:
+		return -2
+	return 99
+
+func nemico_di_campagna(p: Dictionary, gid: String) -> bool:
+	var cp: Dictionary = p.get("campagna", {})
+	return not cp.is_empty() and gid in CAMPAGNE[cp["id"]]["nemici"]
+
+func togli_alleato_di_campagna(p: Dictionary, gid: String) -> void:
+	## un socio ucciso resta nemico anche dopo la campagna
+	var cp: Dictionary = p.get("campagna", {})
+	if not cp.is_empty():
+		cp["soci"].erase(gid)
+
+func _chiudi_campagna(p: Dictionary, riuscita: bool) -> void:
+	var cp: Dictionary = p["campagna"]
+	var id: String = cp["id"]
+	var c: Dictionary = CAMPAGNE[id]
+	r.s["viaggi"][id]["chi"] = ""
+	r.s["viaggi"][id]["dove"] = p["dove"]
+	p["campagna"] = {}
+	if riuscita:
+		p["fama"] += int(c["fama"])
+		p["noto"] += int(c["noto"])
+		r.scrivi("%s completa la campagna %s: tutti i nemici sono caduti, riprende quanto aveva pagato." % [p["nome"], v(id)["nome"]], "bene")
+		deduci(p, 1)
+	else:
+		r.scrivi("%s fallisce la campagna %s." % [p["nome"], v(id)["nome"]], "male")
+
+func controlla_campagna(p: Dictionary) -> void:
+	if p.get("campagna", {}).is_empty():
+		return
+	if _nemici_vivi(p["campagna"]["id"]) == 0:
+		_chiudi_campagna(p, true)
+
 func _prendi_compito(p: Dictionary, id: String) -> void:
 	p["fama"] -= 5
 	p["presi"] = p.get("presi", []) + [id]
@@ -121,6 +227,7 @@ func _prendi_compito(p: Dictionary, id: String) -> void:
 func fine_fase(p: Dictionary) -> void:
 	if not attivi():
 		return
+	controlla_campagna(p)
 	for m in p.get("missioni_v", []).duplicate():
 		if p["dove"] == m["dest"]:
 			p["missioni_v"].erase(m)
@@ -189,8 +296,12 @@ func sera(p: Dictionary) -> void:
 			return
 
 func fine_mese() -> void:
-	## a fine mese falliscono missioni e compiti non completati
+	## a fine mese falliscono missioni, compiti e campagne non completati
 	for p in r.vivi():
+		if not p.get("campagna", {}).is_empty():
+			controlla_campagna(p)
+			if not p.get("campagna", {}).is_empty():
+				_chiudi_campagna(p, false)
 		for m in p.get("missioni_v", []):
 			r.s["viaggi"][m["id"]]["chi"] = ""
 			r.s["viaggi"][m["id"]]["dove"] = p["dove"]

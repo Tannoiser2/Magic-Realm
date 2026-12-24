@@ -375,6 +375,10 @@ func carico_max(p: Dictionary) -> int:
 	return m
 
 func forza_chit(c: Dictionary) -> int:
+	if c["tipo"] == "G" and c.get("scatenato", false):
+		# Scatena il potere: la forza dipende dalla velocità
+		var v: int = int(c["vel"])
+		return 1 if v <= 3 else (2 if v == 4 else (3 if v == 5 else 4))
 	return Dati.peso_i(c.get("forza", "-"))
 
 func vel_chit(p: Dictionary, c: Dictionary) -> int:
@@ -762,7 +766,8 @@ func gioca_giorno() -> void:
 		var r = await decidi(p, "piano", {"fasi": fasi_disponibili(p)})
 		p["piano"] = r if r is Array else []
 		p["segue"] = ""
-	if (e_classico() and usa_regola("combattimento_pg")) or (not e_classico() and int(s["scenario"]) >= 4):
+	var qualcuno_unito: bool = usa_regola("magia") and vivi().any(func(q): return arcano.effetto(q, "unisciti"))
+	if (e_classico() and usa_regola("combattimento_pg")) or (not e_classico() and int(s["scenario"]) >= 4) or qualcuno_unito:
 		for p in vivi():
 			if p["piano"].size() != 1 or p["piano"][0].get("a", "") != "F":
 				continue
@@ -827,6 +832,16 @@ func gioca_giorno() -> void:
 		if str(p.get("segue", "")) != "":
 			p["turno_fatto"] = true
 			p["segue"] = ""
+	# Esca profumata: al tramonto i mostri della tessera che non hanno bloccato nessuno accorrono
+	if usa_regola("magia"):
+		for p in vivi():
+			if arcano.eff(p, "esca").is_empty():
+				continue
+			for id in s["mostri"]:
+				var m: Dictionary = s["mostri"][id]
+				if not m["morto"] and m["dove"] != "" and m["dove"] != p["dove"] and not m.has("nativo") and not m.get("bloccato", false) and tessera(m["dove"]) == tessera(p["dove"]):
+					m["dove"] = p["dove"]
+					scrivi("Attirato dall'Esca profumata, %s raggiunge %s." % [nome_mostro(m), p["nome"]], "mostri")
 	# Tramonto e sera: solo gli Encounter 2-4 consentono combattimento.
 	s["fase"] = "sera"
 	cambiato.emit()
@@ -884,6 +899,8 @@ func costo_mossa(p: Dictionary, a: String, b: String) -> int:
 
 func arco_percorribile(p: Dictionary, e: Dictionary) -> bool:
 	if e["tipo"] == "nascosto" or e["tipo"] == "segreto":
+		if usa_regola("magia") and arcano.effetto(p, "intuito"):
+			return true  # Meditazione, Intuizione: si passa anche dove non si è ancora scoperto
 		return p["scoperti"].has(e["id"])
 	return true
 
@@ -1046,6 +1063,8 @@ func _muovi(p: Dictionary, dest: String) -> void:
 			lasciati.append(Dati.nome_arma(o["id"]))
 	if not lasciati.is_empty():
 		scrivi("%s non riesce a portare %s e lo abbandona." % [p["nome"], ", ".join(lasciati)], "male")
+	if p.get("labirinto", false) and usa_regola("magia") and not arcano.eff(p, "mappa_reame").is_empty():
+		p.erase("labirinto")
 	if p.get("labirinto", false):
 		p.erase("labirinto")
 		var rr := mappa.radure_tessera(tessera(p["dove"]))
@@ -1329,7 +1348,9 @@ func fine_fase(p: Dictionary) -> void:
 		return
 	if usa_regola("magia") and arcano.effetto(p, "svanito"):
 		p["nascosto"] = true
-	if usa_regola("magia") and (arcano.effetto(p, "luce_accecante") or arcano.effetto(p, "svanito")):
+	if usa_regola("magia") and arcano.effetto(p, "rivelazione"):
+		scopri_segnalini(p, p["dove"])
+	if usa_regola("magia") and (arcano.effetto(p, "luce_accecante") or arcano.effetto(p, "svanito") or arcano.effetto(p, "aura_pace")):
 		# Luce accecante: nessuno può bloccare il bersaglio
 		if s["scenario"] >= 6:
 			viaggi.fine_fase(p)
@@ -1341,6 +1362,10 @@ func fine_fase(p: Dictionary) -> void:
 		for id in s["mostri"]:
 			var m: Dictionary = s["mostri"][id]
 			if m["dove"] == k and not m["morto"] and not protetto(p, m) and not m.has("nativo"):
+				if usa_regola("magia") and m["tipo"] in ["fantasma", "spettro"] and not arcano.eff(p, "spiriti").is_empty():
+					continue
+				if usa_regola("magia") and str(m["tipo"]).begins_with("scheletro") and not arcano.eff(p, "ossa").is_empty():
+					continue
 				m["bloccato"] = true
 				bl.append(m)
 		if not bl.is_empty():

@@ -1413,7 +1413,7 @@ func _carta_tesoro(id: String) -> void:
 	h.add_child(t)
 	var hb := _riga_bottoni()
 	var mono := str(d.get("eff", {}).get("monouso", ""))
-	if mono in ["amuleto", "ripara", "artiglio", "incanta", "disincanta"]:
+	if mono in ["amuleto", "ripara", "artiglio", "incanta", "disincanta", "zanna_marcita"]:
 		hb.add_child(_bott("Usa ora", func():
 			if not g.arcano.usa(u, id): _avviso("Non c'è nulla su cui usarlo.")
 			modale.visible = false
@@ -1676,7 +1676,7 @@ func _pannello_piano() -> void:
 		_aggiorna_evidenze(), 16))
 	var conf := _bott("Conferma" if pieno else "Conferma (%d su %d)" % [piano.size(), tot], func(): _rispondi(piano.duplicate(true)), 17, true)
 	hb2.add_child(conf)
-	if (g.e_classico() and g.usa_regola("combattimento_pg")) or (not g.e_classico() and int(g.s["scenario"]) >= 4):
+	if (g.e_classico() and g.usa_regola("combattimento_pg")) or (not g.e_classico() and int(g.s["scenario"]) >= 4) or (g.usa_regola("magia") and g.arcano.effetto(u, "unisciti")):
 		for guida in g.vivi():
 			if guida == u or guida["dove"] != u["dove"]:
 				continue

@@ -198,10 +198,6 @@ func _round() -> bool:
 		if cand.is_empty():
 			continue
 		var scelto: Dictionary = cand[0]
-		var con_esca: Array = cand.filter(func(p): return r.s["scenario"] >= 4 and not r.arcano.eff(p, "esca").is_empty())
-		if not con_esca.is_empty():
-			cand = [con_esca[0]]
-			scelto = con_esca[0]
 		if cand.size() > 1:
 			var best := -1
 			for p in cand:
@@ -310,6 +306,8 @@ func _round() -> bool:
 		var sc = await r.decidi(p, "bersaglio", {"bersagli": bers})
 		if sc is String and sc in bers:
 			C["uso"][p["pid"]]["bersaglio"] = sc
+			if not sc.begins_with("p") and r.M(sc).has("nativo"):
+				r.nativi.preso_di_mira(p, r.M(sc))
 			var a := r.arma_attiva(p)
 			var missile: bool = not a.is_empty() and Dati.oggetti["armi"][a["id"]]["missile"]
 			if p["nascosto"]:
@@ -507,9 +505,11 @@ func _opzioni_mischia(p: Dictionary) -> Dictionary:
 		var c: Dictionary = p["chits"][i]
 		if C["uso"][p["pid"]]["usati"].has(i):
 			continue
-		if c["tipo"] == "F" and r.forza_chit(c) >= peso_arma:
+		var scatenato: bool = c["tipo"] == "G" and r.s["scenario"] >= 4 and r.arcano.effetto(p, "potere") and not c.get("colore", false)
+		c["scatenato"] = scatenato
+		if (c["tipo"] == "F" or scatenato) and r.forza_chit(c) >= peso_arma:
 			fight.append(i)
-		if cavallo.is_empty() and ((c["tipo"] == "M" and r.forza_chit(c) >= carico) or c["tipo"] == "D"):
+		if cavallo.is_empty() and (((c["tipo"] == "M" or scatenato) and r.forza_chit(c) >= carico) or c["tipo"] == "D"):
 			move.append(i)
 	var ha_scudo := false
 	for o in p["oggetti"]:
@@ -920,7 +920,10 @@ func _colpisci_pg(q: Dictionary, c: Dictionary, attaccante) -> bool:
 	if not arm.is_empty():
 		var pa := r.peso_oggetto(arm)
 		var esito := "regge"
-		if h > pa or (h == pa and arm["danno"] >= 1):
+		var pietra: bool = r.s["scenario"] >= 4 and not r.arcano.eff(q, "pietra").is_empty()
+		if pietra and h <= pa:
+			pass
+		elif h > pa or (h == pa and arm["danno"] >= 1):
 			q["oggetti"].erase(arm)
 			esito = "è distrutto"
 		elif h == pa:
@@ -1011,6 +1014,17 @@ func _incantesimo(q: Dictionary, m: Dictionary) -> void:
 		r.arcano.maledici(q, inc)
 		return
 	match inc:
+		"demone":
+			# i Cultisti evocano un demone che si getta sul bersaglio
+			for id2 in r.s["mostri"]:
+				var dm: Dictionary = r.s["mostri"][id2]
+				if dm["tipo"] in ["demone", "demone_alato"] and not dm["morto"] and dm["dove"] == "":
+					dm["dove"] = C["k"]
+					dm["lato"] = 0
+					C["assegnati"][id2] = q["pid"]
+					r.scrivi("%s evoca un demone contro %s!" % [r.nome_mostro(m), q["nome"]], "male")
+					return
+			r.scrivi("%s non riesce a evocare nulla." % r.nome_mostro(m))
 		"maledizione":
 			if q["pg"] == "negromante":
 				r.scrivi("%s è immun{oa} alle maledizioni." % q["nome"])
@@ -1117,6 +1131,8 @@ func _morte(p: Dictionary, da: String) -> void:
 	p["morto"] = true
 	var k: String = p["dove"]
 	r.scrivi("%s è mort{oa}!" % p["nome"], "titolo")
+	if not p.get("campagna", {}).is_empty() and r.viaggi != null:
+		r.viaggi._chiudi_campagna(p, false)
 	if da.begins_with("p"):
 		var killer := _pg(da)
 		if not killer.is_empty() and not killer["morto"]:
@@ -1191,7 +1207,7 @@ func _mostro_trattenuto(m: Dictionary, bers: String) -> bool:
 			return true
 		if str(m["tipo"]).begins_with("drago") and not r.arcano.eff(qb, "zanna").is_empty():
 			return true
-		if m["tipo"] in ["fantasma", "spettro"] and not r.arcano.eff(qb, "spiriti").is_empty():
+		if str(m["tipo"]).begins_with("scheletro") and not r.arcano.eff(qb, "ossa").is_empty():
 			return true
 	return false
 
@@ -1251,6 +1267,11 @@ func _risolvi_incantesimi() -> bool:
 				else:
 					r.scrivi("L'incantesimo non ha effetto su quel bersaglio.")
 			"perso", "uragano":
+				if b.begins_with("p") and not r.arcano.eff(_pg(b), "mappa_reame").is_empty():
+					r.scrivi("La Mappa del Reame impedisce a %s di smarrirsi." % _nome(b), "bene")
+					r.arcano.sciogli(p, id)
+					u["incantesimo"] = {}
+					continue
 				var tt: int = r.tessera(C["k"])
 				if e == "uragano":
 					var vic: Array = []

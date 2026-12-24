@@ -615,8 +615,8 @@
 "tipo": "VI",
 "colore": "purple",
 "durata": "Day",
-"testo": "I segnalini magici diventano di movimento e combattimento.",
-"eff": "",
+"testo": "Fino a domani i segnalini Magia dell'incantatore valgono come segnalini di movimento o di combattimento: forza Leggera con velocità 2-3, Media con 4, Pesante con 5, Tremenda con 6 o più.",
+"eff": "potere",
 "img": "incantesimi/i_unleash_power.webp"
 },
 "i_world_fades": {
@@ -675,8 +675,8 @@
 "tipo": "VII",
 "colore": "gold",
 "durata": "Phase",
-"testo": "Permette di seguire un altro personaggio.",
-"eff": "",
+"testo": "Per questa fase il bersaglio può seguire un altro personaggio anche se all'alba non erano nella stessa radura.",
+"eff": "unisciti",
 "img": "incantesimi/i_join.webp"
 },
 "i_luck": {
@@ -695,8 +695,8 @@
 "tipo": "VII",
 "colore": "purple",
 "durata": "Day",
-"testo": "Tira sulla tabella della meditazione.",
-"eff": "",
+"testo": "Il bersaglio tira sulla Tabella della meditazione: 1 scopre da solo i siti della radura a fine fase; 2 non può bloccare né essere bloccato; 3 attraversa sentieri e passaggi non scoperti, scoprendoli; 4 una fase in più; 5 incanta senza meditare; 6 nessun effetto.",
+"eff": "meditazione",
 "img": "incantesimi/i_meditate.webp"
 },
 "i_peace_with_nature": {

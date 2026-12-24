@@ -114,6 +114,10 @@ func gruppi_in(k: String, solo_liberi := true) -> Array:
 # ------------------------------------------------------------ rapporti
 func rapporto(p: Dictionary, gid: String) -> int:
 	var rel := _rapporto_base(p, gid)
+	# campagna in corso (Super 7.2.4.f.16): i soci sono alleati, i nemici nemici
+	var camp: int = r.viaggi.rapporto_campagna(p, gid) if r.viaggi != null else 99
+	if camp != 99:
+		rel = camp
 	if r.usa_regola("magia"):
 		if r.arcano.effetto(p, "persuasione"):
 			rel = max(rel, 1)
@@ -155,6 +159,10 @@ func incontro(p: Dictionary, gid: String, rel: int, affare := false) -> String:
 		if es == "guai":
 			col = -1
 			continue
+		if es in ["battaglia", "insulto", "sfida"] and int(r.s["scenario"]) >= 4 and not r.arcano.eff(p, "scheggia").is_empty() and p.get("scheggia_usata", -1) != int(r.s["giorno"]):
+			p["scheggia_usata"] = int(r.s["giorno"])
+			r.scrivi("%s usa la Scheggia di cristallo: annulla l'esito e lascia perdere." % p["nome"], "bene")
+			return "niente"
 		return es
 	return "niente"
 
@@ -282,15 +290,52 @@ func ingaggiati(p: Dictionary) -> Array:
 					a.append(m)
 	return a
 
+## Super 4.7.2: i quattro clan (i gruppi vaganti non appartengono a nessuno)
+const CLAN := [["zealots", "peasants", "patrol", "guard", "soldiers", "order"],
+	["aborigines", "lancers", "pagans", "summoners", "woodfolk"],
+	["bashkars", "company", "hunters", "coven", "rogues"],
+	["conjurors", "enchanters", "mercenaries", "mages"]]
+
+static func clan_di(gid: String) -> Array:
+	for c in CLAN:
+		if gid in c:
+			return c
+	return []
+
+## Super 4.7: chi prende di mira un nativo non ingaggiato fa combattere tutto il suo clan nella radura
+func preso_di_mira(p: Dictionary, m: Dictionary) -> void:
+	var gid: String = m.get("nativo", "")
+	if gid == "" or r.e_classico() or r.s["nativi"][gid]["ingaggio"] != "" or r.viaggi.nemico_di_campagna(p, gid):
+		return
+	for g2 in clan_di(gid) if not clan_di(gid).is_empty() else [gid]:
+		if r.s["nativi"].has(g2) and r.s["nativi"][g2]["ingaggio"] == "" and not r.s["nativi"][g2]["ostili"].has(p["pid"]):
+			for id in r.s["nativi"][g2]["membri"]:
+				var x: Dictionary = r.s["mostri"][id]
+				if not x["morto"] and x["dove"] == p["dove"]:
+					r.s["nativi"][g2]["ostili"][p["pid"]] = true
+					r.scrivi("%s si schierano contro %s per difendere il loro clan." % [gruppo(g2)["nome"], p["nome"]], "male")
+					break
+
 func uccisione(p: Dictionary, m: Dictionary) -> void:
 	var gid: String = m.get("nativo", "")
 	if gid == "":
 		return
 	r.s["nativi"][gid]["ostili"][p["pid"]] = true
-	if rapporto(p, gid) > -2:
+	var nemico_c: bool = r.viaggi.nemico_di_campagna(p, gid)
+	if not nemico_c:
+		r.viaggi.togli_alleato_di_campagna(p, gid)
+	if rapporto(p, gid) > -2 and not nemico_c:
 		p["rel"] = p.get("rel", {})
 		p["rel"][gid] = -2
 		r.scrivi("%s ora sono nemici di %s." % [gruppo(gid)["nome"], p["nome"]], "male")
+	# Super 4.7: il rapporto con gli altri gruppi del clan scende di un livello
+	if not r.e_classico() and not nemico_c:
+		for g2 in clan_di(gid):
+			if g2 != gid and r.s["nativi"].has(g2):
+				p["rel"] = p.get("rel", {})
+				p["rel"][g2] = clampi(_rapporto_base(p, g2) - 1, -2, 2)
+		if not clan_di(gid).is_empty():
+			r.scrivi("Tutto il clan di %s guarda %s con ostilità: i rapporti peggiorano di un livello." % [gruppo(gid)["nome"], p["nome"]], "male")
 	# chi uccide un nativo prende il suo compenso in oro
 	var d := Dati.tipo_mostro(m["tipo"])
 	p["oro"] += int(d.get("oro", 0))

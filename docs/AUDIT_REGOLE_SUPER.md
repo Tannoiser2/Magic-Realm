@@ -12,11 +12,11 @@ Data della verifica: 10 novembre 2026.
 | Regola | Stato | Note |
 | --- | --- | --- |
 | 2.1 Mappa: tessere, lato incantato, segnalini mappa, abitazioni | OK | 40 tessere generate; lato incantato con Incanto |
-| 2.2 Mostri, nativi, viaggiatori | OK | dati originali; i nativi incantatori non lanciano magie (SEMPL.) |
+| 2.2 Mostri, nativi, viaggiatori | OK | gli incantatori nativi lanciano il loro incantesimo: Maghi (dardo di ghiaccio), Pagani (pietre volanti), Congrega (maledizione), Cultisti (evocano un demone); Incantatori ed Evocatori non sono ancora trasformati |
 | 2.3.3 Cavalli | OK | da scenario 5: cavalli dei nativi (Chart of Clans), carico, movimento, manovre |
 | 2.3.4-2.3.5 Armi e armature | OK | |
-| 2.3.6-2.3.7 Tesori | SEMPL. | tutti i 152 tesori hanno un effetto in gioco (dicembre 2026: pozioni, unguenti, grassi, mantelli, bracciali, sfera, liuto, artiglio...). I tesori propri del Super di cui non abbiamo il testo originale (Talismano, Grumo d'osso, Scheggia di cristallo, Prisma dei colori, Sacca di ossa, Speroni, Vele, Esca profumata, Catene, Segugio, Bardatura, Collana d'ossa, Amuleto degli spiriti, Mappa del Reame) hanno un effetto ricavato dal nome |
-| 2.3.8 Incantesimi | SEMPL. | 68 su 83 si lanciano. Mancano: Profezia, Spine, Controllo del cavallo, Migrazione, Assorbi essenza, Chiedi al demone, Rianima, Altera oggetto, Incanta artefatto, Fantasma, Trasforma, Scatena il potere, Incantesimo libero, Unisciti, Meditazione |
+| 2.3.6-2.3.7 Tesori | OK | tutti i 152 tesori hanno un effetto, presi dalla lista dei tesori del regolamento Super (testo estratto dal mod di Tabletop Simulator). Semplificati: Segugio (non è un ingaggiato), Liuto del bardo (non esiste l'offrire da bere), Vele (l'acqua costa una fase invece di dare due mosse) |
+| 2.3.8 Incantesimi | SEMPL. | 71 su 83 si lanciano. Mancano: Profezia, Spine, Controllo del cavallo, Migrazione, Assorbi essenza, Chiedi al demone, Rianima, Altera oggetto, Incanta artefatto, Fantasma, Trasforma, Incantesimo libero |
 | 2.3.9 Artefatti e libri degli incantesimi | OK | si leggono con la Ricerca (rune) |
 | 2.4 Scheda di preparazione (guarnigioni, visitatori, tesori nei tesori) | SEMPL. | i «tesori nei tesori» sono ridotti a carte casuali nel sito |
 | 2.5-2.6 Pezzi del personaggio, diario | OK | scheda personaggio e registro a schermo |
@@ -42,7 +42,7 @@ Data della verifica: 10 novembre 2026.
 | 4.4 Carte tesoro | SEMPL. | vedi 2.3.7 |
 | 4.5 Condividere informazioni e spiare | SEMPL. | si sbirciano i segnalini; niente scambio di informazioni fra giocatori |
 | 4.6 Magia (colori, tipi, rituali) | SEMPL. | colori del giorno, delle tessere e dei segnalini; mancano trasformazioni e controllo |
-| 4.7 Clan | MANCA | uccidere un nativo rende nemico solo il suo gruppo, non tutto il clan |
+| 4.7 Clan | OK | i quattro clan del regolamento: uccidere un nativo peggiora i rapporti con tutto il clan, prenderne di mira uno fa combattere i membri del clan nella radura |
 | 4.8 Viaggiatori | OK | scenario 6 |
 | 4.9 Rapporti commerciali | OK | cinque livelli per personaggio |
 | 4.10 Rigenerazione mensile | OK | mostri e, da questa versione, anche i nativi non ingaggiati |
@@ -62,7 +62,7 @@ Data della verifica: 10 novembre 2026.
 | 7.4 Nascondersi | OK | |
 | 7.5 Ricerca (tabelle) | OK | |
 | 7.6 Commercio | OK | scenario 5 |
-| 7.7 Ingaggio | SEMPL. | i capi ingaggiati non hanno turni propri |
+| 7.7 Ingaggio | SEMPL. | gli incantatori ingaggiati danno il loro colore (7.7.6, senza il limite di una volta al giorno); i capi ingaggiati non hanno turni propri |
 | 7.8 Riposo | OK | |
 | 7.9 Allerta | OK | |
 | 7.10 Incanto (tessere e segnalini) | OK | |
@@ -102,7 +102,7 @@ Data della verifica: 10 novembre 2026.
 | 9.3 Vittoria e punteggio | OK | regole proprie di ogni scenario |
 | 9.4 Chiarimenti sulle missioni | SEMPL. | |
 | 9.5 Limite di tempo | OK | 56 giorni, 84 nello scenario 6 |
-| Campagne (scenario 6) | MANCA | |
+| Campagne (scenario 6) | OK | le 12 campagne con costo, soci (alleati) e nemici del regolamento 7.2.4.f; si completano uccidendo tutti i nemici sulla mappa entro fine mese |
 
 ## 10 — Regole avanzate (tutte facoltative)
 
@@ -141,11 +141,11 @@ Data della verifica: 10 novembre 2026.
 
 ## Riepilogo
 
-- Regole base (sezioni 2-9): 67 voci. OK 53, semplificate 12, mancanti 2 (clan, campagne).
-- Clan e campagne mancano perché nel progetto non c'è la tabella dei clan né il testo delle campagne del Super.
+- Regole base (sezioni 2-9): 67 voci. OK 56, semplificate 11, mancanti 0.
+- Restano semplificati soprattutto: 12 incantesimi non lanciabili, capi ingaggiati senza turni propri, trasformazioni degli incantatori nativi, ricerca e commercio dei personaggi guidati dal computer.
 - Regole avanzate e opzionali (sezioni 10-11): 25 voci, 24 mancanti e 1 semplificata. Non servono per i sei scenari.
-- Rivali guidati dal computer (dicembre 2026): evitano le radure con mostri che non possono battere, si nascondono prima di attraversare tessere pericolose, riposano prima e usano le pozioni. Nelle partite di prova le morti in combattimento sono scese da circa 80 a circa 35 su 15 partite.
+- Fonte del testo: il regolamento Super contenuto nel mod di Tabletop Simulator della cartella Ludoteca/Magic Realm.
 
 ## Test
 
-`tests/tesori_effetti_test.gd`, `tests/regole_nuove_test.gd`, `tests/incantesimi_nuovi_test.gd`, `tests/nascondiglio_test.gd`, `tests/ripartenza_super_test.gd`, `tests/partite_auto.gd` (scenari 1-6, tre semi), `tests/tutorial_auto.gd`.
+`tests/clan_campagne_test.gd`, `tests/tesori_effetti_test.gd`, `tests/regole_nuove_test.gd`, `tests/incantesimi_nuovi_test.gd`, `tests/nascondiglio_test.gd`, `tests/ripartenza_super_test.gd`, `tests/partite_auto.gd` (scenari 1-6, tre semi), `tests/tutorial_auto.gd`.

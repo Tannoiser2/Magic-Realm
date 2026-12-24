@@ -287,16 +287,39 @@ func chit_colore(p: Dictionary) -> Array:
 			a.append(i)
 	return a
 
+## Super 7.7.6: un nativo incantatore ingaggiato fornisce il suo colore a chi lo ha assoldato
+const COLORE_NATIVI := {"mages": "purple", "pagans": "grey", "coven": "black", "enchanters": "purple", "conjurors": "purple", "cultists": "black", "summoners": "gold"}
+
+func colori_ingaggiati(p: Dictionary) -> Array:
+	var a := []
+	if not r.usa_regola("nativi"):
+		return a
+	for gid in r.s.get("nativi", {}):
+		var st: Dictionary = r.s["nativi"][gid]
+		if st["ingaggio"] != p["pid"] or not COLORE_NATIVI.has(gid):
+			continue
+		for id in st["membri"]:
+			var m: Dictionary = r.s["mostri"][id]
+			if not m["morto"] and m["dove"] == p["dove"] and Dati.tipo_mostro(m["tipo"]).get("nome", "").begins_with("Incantatore"):
+				a.append(COLORE_NATIVI[gid])
+				break
+	return a
+
 func colore_disponibile(p: Dictionary, col: String) -> Dictionary:
 	## {"ok": bool, "chit": indice del segnalino di colore da consumare o -1}
 	var rad := colori_radura(p["dove"])
+	for c in colori_ingaggiati(p):
+		if not (c in rad):
+			rad.append(c)
 	if col == "any" and not rad.is_empty():
 		return {"ok": true, "chit": -1}
 	if col in rad:
 		return {"ok": true, "chit": -1}
+	var trio := ["grey", "gold", "purple"]
 	for i in chit_colore(p):
 		var c: Dictionary = p["chits"][i]
-		if col == "any" or TIPO_COLORE.get(c["magia"], "") == col:
+		var cc: String = TIPO_COLORE.get(c["magia"], "")
+		if col == "any" or cc == col or (not eff(p, "prisma").is_empty() and cc in trio and col in trio):
 			return {"ok": true, "chit": i}
 	return {"ok": false, "chit": -1}
 
@@ -640,7 +663,7 @@ func rune(p: Dictionary, fonte: String) -> void:
 
 func visione_magica(p: Dictionary) -> void:
 	## il Re Stregone (e chi ne ha la capacità) cerca con la Visione magica
-	var t := r.tiro(p, "cerca")
+	var t := r.tiro(p, "visione")
 	var ris: String = VISIONE[t[0] - 1]
 	r.scrivi("%s usa la Visione magica (dado %d)." % [p["nome"], t[0]])
 	var f := fonti(p)
@@ -703,7 +726,7 @@ func opzioni_incanto(p: Dictionary) -> Array:
 	return a
 
 func attivita_incanto(p: Dictionary) -> void:
-	if p.get("meditato", -1) != r.s["giorno"]:
+	if p.get("meditato", -1) != r.s["giorno"] and not effetto(p, "preparato"):
 		p["meditato"] = r.s["giorno"]
 		r.scrivi("%s medita e si prepara a incantare." % p["nome"])
 		return
@@ -720,7 +743,7 @@ func attivita_incanto(p: Dictionary) -> void:
 		r.scrivi("%s incanta %s: ora è un segnalino di colore %s." % [p["nome"], r.descr_chit(c), NOMI_COLORE[TIPO_COLORE[c["magia"]]]], "bene")
 	else:
 		var col: String = TIPO_COLORE[c["magia"]]
-		if not (col in colori_radura(p["dove"])):
+		if not (col in colori_radura(p["dove"])) and eff(p, "talismano").is_empty():
 			for j in chit_colore(p):
 				if TIPO_COLORE.get(p["chits"][j]["magia"], "") == col:
 					p["chits"][j]["colore"] = false
@@ -838,6 +861,16 @@ func applica_effetto_giorno(p: Dictionary, bersaglio: Dictionary, id: String) ->
 	if e in LUOGO_RADURA or e in LUOGO_TESSERA:
 		bersaglio["effetti_inc"][e]["dove"] = p["dove"]
 		luoghi_attivi = true
+	if e == "meditazione":
+		# Tabella della meditazione (Super): il risultato diventa l'effetto vero e proprio
+		var t := r.d6()
+		var esiti := ["rivelazione", "aura_pace", "intuito", "fase_*", "preparato", ""]
+		var nomi := ["Rivelazione", "Aura di pace", "Intuizione", "Energia (una fase in più)", "Preparazione", "Sforzo inutile"]
+		var sub: String = esiti[t - 1]
+		r.scrivi("%s medita (dado %d): %s." % [bersaglio["nome"], t, nomi[t - 1]], "bene" if sub != "" else "")
+		if sub != "":
+			bersaglio["effetti"][sub] = bersaglio["effetti"][e]
+			bersaglio["effetti_inc"][sub] = bersaglio["effetti_inc"][e].duplicate()
 	r.scrivi("%s lancia %s su %s." % [p["nome"], x["nome"], "se stess{oa}" if bersaglio == p else bersaglio["nome"]], "bene")
 
 func lancia_istantaneo(p: Dictionary, q: Dictionary, id: String) -> void:
@@ -978,6 +1011,12 @@ func usa(p: Dictionary, id: String) -> bool:
 					c["stato"] = "a"
 			r.scrivi("%s usa l'Artiglio avvizzito: il desiderio rimette in forze tutti i suoi segnalini..." % p["nome"], "bene")
 			maledici(p, "maledizione")
+		"zanna_marcita":
+			for c in p["chits"]:
+				if c["stato"] in ["f", "w"] and not c.has("tes"):
+					c["stato"] = "a"
+			r.scrivi("%s usa la Zanna marcita: un desiderio lo rimette in forze..." % p["nome"], "bene")
+			maledici(p, "ipnosi")
 		"incanta":
 			var fatto_i := false
 			for c in p["chits"]:
@@ -1072,7 +1111,7 @@ static func descrivi_tesoro(id: String) -> String:
 		righe.append("Tiri un solo dado per %s." % nomi_tab.get(e["undado"], e["undado"]))
 	if e.has("mod"):
 		for k in e["mod"]:
-			righe.append("%+d ai tiri su %s." % [int(e["mod"][k]), {"tutto": "tutte le tabelle", "cerca": "le tabelle di ricerca", "rune": "la Lettura delle rune", "missile": "la tabella dei Proiettili"}.get(k, k)])
+			righe.append("%+d ai tiri su %s." % [int(e["mod"][k]), {"tutto": "tutte le tabelle", "cerca": "le tabelle di ricerca", "rune": "la Lettura delle rune", "missile": "la tabella dei Proiettili", "visione": "la tabella della Visione magica", "saccheggia": "il Saccheggio"}.get(k, k)])
 	if e.has("mappa"):
 		righe.append("-1 alle ricerche nelle tessere con %s." % ("Rovine" if e["mappa"] == "R" else {"City": "la Città Perduta", "Castle": "il Castello Perduto", "Palace": "il Palazzo Perduto", "Fortress": "la Fortezza Perduta"}[e["mappa"]]))
 	if e.has("colore"):
@@ -1102,6 +1141,7 @@ static func descrivi_tesoro(id: String) -> String:
 		"artiglio": righe.append("Monouso (clic sulla carta): un desiderio rimette in forze tutti i segnalini, ma subisci una maledizione.")
 		"incanta": righe.append("Monouso (clic sulla carta): un segnalino magico diventa subito un segnalino di colore.")
 		"disincanta": righe.append("Monouso (clic sulla carta): annulla gli incantesimi su di te e una maledizione.")
+		"zanna_marcita": righe.append("Monouso (clic sulla carta): un desiderio rimette in forze i segnalini, ma subisci un'ipnosi.")
 		"ripara": righe.append("Monouso (clic sulla carta): ripara un'armatura danneggiata.")
 		"luce": righe.append("Monouso in combattimento: placa tutti i mostri della radura.")
 		"lampo": righe.append("Monouso.")
@@ -1130,7 +1170,7 @@ static func descrivi_tesoro(id: String) -> String:
 	if e.has("zanna"):
 		righe.append("I draghi non ti attaccano.")
 	if e.has("spiriti"):
-		righe.append("Fantasmi e spettri non ti attaccano.")
+		righe.append("Fantasmi e spettri non ti bloccano (ma la sera possono combattere).")
 	if e.has("sfera"):
 		righe.append("Con SCRUTA guardi qualsiasi radura della tua tessera e di quelle vicine.")
 	if e.has("liuto"):
@@ -1142,7 +1182,21 @@ static func descrivi_tesoro(id: String) -> String:
 	if e.has("vele"):
 		righe.append("Entrare in una radura d'acqua costa una sola fase.")
 	if e.has("esca"):
-		righe.append("In combattimento i mostri non assegnati attaccano te: utile per proteggere i compagni o cacciare.")
+		righe.append("Al tramonto i mostri della tua tessera che non hanno bloccato nessuno accorrono nella tua radura.")
+	if e.has("talismano"):
+		righe.append("Incantare la tessera non affatica il segnalino di colore.")
+	if e.has("scheggia"):
+		righe.append("Una volta al giorno annulla un brutto esito della Tabella degli incontri, come se l'attività non ci fosse stata.")
+	if e.has("prisma"):
+		righe.append("I tuoi segnalini di colore grigio, oro e viola valgono come uno qualsiasi di questi tre colori.")
+	if e.has("catene"):
+		righe.append("Quando segui qualcuno non resti mai indietro, nemmeno se la tua guida è nascosta.")
+	if e.has("ossa"):
+		righe.append("Gli scheletri non ti bloccano e non ti attaccano.")
+	if e.has("mappa_reame"):
+		righe.append("Scegli tu dove atterrare: non ti smarrisci (immune a Smarrito, Venti d'uragano e al Labirinto).")
+	if e.has("pietra"):
+		righe.append("Fino a mezzanotte la tua armatura non si danneggia: si rompe solo con un colpo più forte del suo peso.")
 	if e.has("fiuto"):
 		righe.append("Ogni giorno fiuti i nemici nascosti e puoi bloccarli.")
 	if e.has("testo"):
