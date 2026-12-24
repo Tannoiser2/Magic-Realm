@@ -17,11 +17,20 @@ const DURATE := {"Instant": "istantaneo", "Attack": "attacco", "Combat": "combat
 	"Phase": "fase", "Fly": "volo", "Move": "movimento"}
 ## incantesimi che si lanciano solo in combattimento contro altri
 const SOLO_COMBATTIMENTO := ["vampata", "pietre", "fulmine", "ghiaccio", "inondazione", "crollo", "pace", "smussa", "esorcismo", "anima",
-	"incanta_serpente", "guida_bestia", "elementi", "aura_negativa", "perso", "uragano", "sussurro", "evoca_demone"]
+	"incanta_serpente", "guida_bestia", "elementi", "aura_negativa", "perso", "uragano", "sussurro", "evoca_demone",
+	"trasforma", "assorbi", "chiedi_demone", "rianima", "doma_cavallo"]
 ## incantesimi che agiscono su un luogo (la radura o la tessera dell'incantatore)
 const LUOGO_RADURA := ["montagna", "venti"]
 const LUOGO_TESSERA := ["gelo", "nebbia", "tempesta"]
 ## coppie di tipi magici scambiati dagli incantesimi di trasformazione
+## Tabella delle trasformazioni (Super): attacco, velocità di movimento, vulnerabilità
+const FORME := [
+	{"nome": "un drago", "att": "T4", "mossa": 4, "vuln": "T"},
+	{"nome": "un leone", "att": "H3", "mossa": 4, "vuln": "H"},
+	{"nome": "un'aquila", "att": "M2", "mossa": 2, "vuln": "M"},
+	{"nome": "un uccello", "att": "", "mossa": 1, "vuln": "L"},
+	{"nome": "uno scoiattolo", "att": "", "mossa": 2, "vuln": "L"},
+	{"nome": "una rana", "att": "", "mossa": 3, "vuln": "L"}]
 const SCAMBI := {"scambio_II_VIII": ["II", "VIII"], "scambio_III_VII": ["III", "VII"], "scambio_IV_VI": ["IV", "VI"]}
 ## mostri controllati dagli incantesimi di comando
 const COMANDI := {"incanta_serpente": ["vipera", "serpente", "serpente_t"],
@@ -861,6 +870,35 @@ func applica_effetto_giorno(p: Dictionary, bersaglio: Dictionary, id: String) ->
 	if e in LUOGO_RADURA or e in LUOGO_TESSERA:
 		bersaglio["effetti_inc"][e]["dove"] = p["dove"]
 		luoghi_attivi = true
+	if e == "dimensione":
+		# Tabella delle dimensioni: solo la vulnerabilità conta nel combattimento
+		var td := r.d6()
+		bersaglio["dim_vuln"] = [1, 1, 0, 0, -1, -1][td - 1]
+		r.scrivi("%s cambia dimensione (dado %d): %s." % [bersaglio["nome"], td, ["più duro", "più grande", "più grasso", "più magro", "più piccolo", "più debole"][td - 1]])
+	if e == "spine":
+		# il sentiero bloccato: quello verso la radura vicina dove c'è più gente
+		var migliore := {}
+		var bv := -1
+		for ed in r.mappa.vicini.get(p["dove"], []):
+			var n := 0
+			for q in r.vivi():
+				if q != p and q["dove"] == ed["b"]: n += 2
+			for mid in r.s["mostri"]:
+				if not r.s["mostri"][mid]["morto"] and r.s["mostri"][mid]["dove"] == ed["b"]: n += 1
+			if n > bv:
+				bv = n
+				migliore = ed
+		if not migliore.is_empty():
+			r.s["spine"] = r.s.get("spine", {})
+			r.s["spine"][str(migliore["id"])] = fine
+			r.scrivi("Le spine chiudono il sentiero tra %s e %s." % [r.nome_r(p["dove"]), r.nome_r(migliore["b"])])
+	if e == "altera_oggetto":
+		var arma := r.arma_attiva(bersaglio)
+		if not arma.is_empty():
+			var tw := r.d6()
+			arma["peso_alt"] = ["-", "L", "M", "H", "T", "X"][tw - 1]
+			arma["peso_alt_fine"] = fine
+			r.scrivi("Il peso di %s diventa %s (dado %d)." % [Dati.nome_arma(arma["id"]), Dati.NOMI_PESO.get(arma["peso_alt"], "massimo"), tw])
 	if e == "meditazione":
 		# Tabella della meditazione (Super): il risultato diventa l'effetto vero e proprio
 		var t := r.d6()
@@ -899,6 +937,18 @@ func lancia_istantaneo(p: Dictionary, q: Dictionary, id: String) -> void:
 					m["dove"] = p["dove"]
 					n += 1
 			r.scrivi("Al fischio di %s accorrono %d mostri." % [p["nome"], n], "mostri")
+		"migrazione":
+			var t1: int = r.tessera(p["dove"])
+			var altre := []
+			for t in range(40):
+				if t != t1 and str(r.s["tessere"][str(t)].get("avviso", "")) != "":
+					altre.append(t)
+			if not altre.is_empty() and str(r.s["tessere"][str(t1)].get("avviso", "")) != "":
+				var t2: int = altre[r.rng.randi_range(0, altre.size() - 1)]
+				var tmp = r.s["tessere"][str(t1)]["avviso"]
+				r.s["tessere"][str(t1)]["avviso"] = r.s["tessere"][str(t2)]["avviso"]
+				r.s["tessere"][str(t2)]["avviso"] = tmp
+				r.scrivi("Gli avvisi di %s e %s si scambiano di posto." % [Dati.tessere[t1]["nome"], Dati.tessere[t2]["nome"]])
 		"benedizione":
 			q["fama"] += 5
 			r.scrivi("%s guadagna 5 punti Fama." % q["nome"], "bene")
@@ -1035,6 +1085,9 @@ func usa(p: Dictionary, id: String) -> bool:
 				tolti += 1
 			if not p["maledizioni"].is_empty():
 				p["maledizioni"].pop_back()
+				tolti += 1
+			if p.has("forma"):
+				p.erase("forma")
 				tolti += 1
 			if tolti == 0:
 				return false

@@ -155,8 +155,8 @@
 "tipo": "II",
 "colore": "black",
 "durata": "Day",
-"testo": "Nessuno può percorrere la strada scelta.",
-"eff": "",
+"testo": "Fino a domani nessuno può percorrere uno dei sentieri che partono dalla radura dell'incantatore (quello verso la radura vicina più frequentata).",
+"eff": "spine",
 "img": "incantesimi/i_thorns.webp"
 },
 "i_witch_s_brew": {
@@ -175,8 +175,8 @@
 "tipo": "III",
 "colore": "gold",
 "durata": "Permanent",
-"testo": "Prende il controllo di un cavallo.",
-"eff": "",
+"testo": "Il cavallo cavalcato dal personaggio bersaglio passa all'incantatore.",
+"eff": "doma_cavallo",
 "img": "incantesimi/i_control_horse.webp"
 },
 "i_elven_grace": {
@@ -235,8 +235,8 @@
 "tipo": "III",
 "colore": "purple",
 "durata": "Instant",
-"testo": "Scambia due segnalini d'avviso.",
-"eff": "",
+"testo": "Scambia il segnalino d'avviso della tessera dell'incantatore con quello di un'altra tessera.",
+"eff": "migrazione",
 "img": "incantesimi/i_migration.webp"
 },
 "i_persuade": {
@@ -415,8 +415,8 @@
 "tipo": "V",
 "colore": "black",
 "durata": "Permanent",
-"testo": "L'incantatore si trasforma nel mostro bersaglio.",
-"eff": "",
+"testo": "L'incantatore assorbe il mostro bersaglio e ne prende l'attacco, la velocità e la vulnerabilità; il mostro esce dal gioco.",
+"eff": "assorbi",
 "img": "incantesimi/i_absorb_essence.webp"
 },
 "i_ask_demon": {
@@ -425,8 +425,8 @@
 "tipo": "V",
 "colore": "black",
 "durata": "Instant",
-"testo": "Fa una domanda a un demone.",
-"eff": "",
+"testo": "Bersaglio un demone nel combattimento: l'incantatore scopre tutti i segnalini di una tessera vicina non ancora esplorata.",
+"eff": "chiedi_demone",
 "img": "incantesimi/i_ask_demon.webp"
 },
 "i_broomstick": {
@@ -495,8 +495,8 @@
 "tipo": "V",
 "colore": "black",
 "durata": "Combat",
-"testo": "Rianima un mostro ucciso.",
-"eff": "",
+"testo": "Riporta in vita come non morto il mostro più forte ucciso stanotte nella radura: combatte per l'incantatore fino alla fine del combattimento.",
+"eff": "rianima",
 "img": "incantesimi/i_reanimate.webp"
 },
 "i_summon_demon": {
@@ -515,8 +515,8 @@
 "tipo": "VI",
 "colore": "purple",
 "durata": "Day",
-"testo": "Cambia il peso di un oggetto.",
-"eff": "",
+"testo": "Fino a domani il peso dell'arma attiva dell'incantatore cambia secondo la Tabella del peso: 1 trascurabile, 2 leggero, 3 medio, 4 pesante, 5 tremendo, 6 massimo (inutilizzabile).",
+"eff": "altera_oggetto",
 "img": "incantesimi/i_alter_object.webp"
 },
 "i_alter_size": {
@@ -525,7 +525,7 @@
 "tipo": "VI",
 "colore": "purple",
 "durata": "Day",
-"testo": "Su un mostro: rimpicciolisce e si uccide con un colpo di un peso più leggero. Su un personaggio: fino a domani cresce e la sua vulnerabilità sale di un livello.",
+"testo": "Si tira sulla Tabella delle dimensioni: 1 più duro e 2 più grande (vulnerabilità +1), 3 più grasso e 4 più magro (solo il peso), 5 più piccolo e 6 più debole (vulnerabilità -1). Su un mostro vale fino alla fine del combattimento, su un personaggio fino a domani.",
 "eff": "dimensione",
 "img": "incantesimi/i_alter_size.webp"
 },
@@ -605,8 +605,8 @@
 "tipo": "VI",
 "colore": "purple",
 "durata": "Permanent",
-"testo": "Trasforma il bersaglio.",
-"eff": "",
+"testo": "Il bersaglio (mostro o personaggio) si trasforma, secondo la Tabella delle trasformazioni: 1 drago, 2 leone, 3 aquila, 4 uccello, 5 scoiattolo, 6 rana. Gli ultimi tre non possono attaccare.",
+"eff": "trasforma",
 "img": "incantesimi/i_transform.webp"
 },
 "i_unleash_power": {

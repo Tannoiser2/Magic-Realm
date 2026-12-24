@@ -12,11 +12,11 @@ Data della verifica: 10 novembre 2026.
 | Regola | Stato | Note |
 | --- | --- | --- |
 | 2.1 Mappa: tessere, lato incantato, segnalini mappa, abitazioni | OK | 40 tessere generate; lato incantato con Incanto |
-| 2.2 Mostri, nativi, viaggiatori | OK | gli incantatori nativi lanciano il loro incantesimo: Maghi (dardo di ghiaccio), Pagani (pietre volanti), Congrega (maledizione), Cultisti (evocano un demone); Incantatori ed Evocatori non sono ancora trasformati |
+| 2.2 Mostri, nativi, viaggiatori | OK | gli incantatori nativi lanciano il loro incantesimo: Maghi (dardo di ghiaccio), Pagani (pietre volanti), Congrega (maledizione), Cultisti (evocano un demone), Evocatori (si trasformano), Incantatori (diventano nebbia) |
 | 2.3.3 Cavalli | OK | da scenario 5: cavalli dei nativi (Chart of Clans), carico, movimento, manovre |
 | 2.3.4-2.3.5 Armi e armature | OK | |
 | 2.3.6-2.3.7 Tesori | OK | tutti i 152 tesori hanno un effetto, presi dalla lista dei tesori del regolamento Super (testo estratto dal mod di Tabletop Simulator). Semplificati: Segugio (non è un ingaggiato), Liuto del bardo (non esiste l'offrire da bere), Vele (l'acqua costa una fase invece di dare due mosse) |
-| 2.3.8 Incantesimi | SEMPL. | 71 su 83 si lanciano. Mancano: Profezia, Spine, Controllo del cavallo, Migrazione, Assorbi essenza, Chiedi al demone, Rianima, Altera oggetto, Incanta artefatto, Fantasma, Trasforma, Incantesimo libero |
+| 2.3.8 Incantesimi | SEMPL. | 79 su 83 si lanciano. Mancano: Profezia, Incanta artefatto, Fantasma, Incantesimo libero. Semplificati: Spine (il sentiero lo sceglie il gioco), Chiedi al demone (scopre una tessera vicina) |
 | 2.3.9 Artefatti e libri degli incantesimi | OK | si leggono con la Ricerca (rune) |
 | 2.4 Scheda di preparazione (guarnigioni, visitatori, tesori nei tesori) | SEMPL. | i «tesori nei tesori» sono ridotti a carte casuali nel sito |
 | 2.5-2.6 Pezzi del personaggio, diario | OK | scheda personaggio e registro a schermo |
@@ -62,7 +62,7 @@ Data della verifica: 10 novembre 2026.
 | 7.4 Nascondersi | OK | |
 | 7.5 Ricerca (tabelle) | OK | |
 | 7.6 Commercio | OK | scenario 5 |
-| 7.7 Ingaggio | SEMPL. | gli incantatori ingaggiati danno il loro colore (7.7.6, senza il limite di una volta al giorno); i capi ingaggiati non hanno turni propri |
+| 7.7 Ingaggio | SEMPL. | gli incantatori ingaggiati danno il loro colore (senza il limite di una volta al giorno); ai gruppi ingaggiati si può ordinare di seguirti o di restare a guardia di una radura, ma i capi non registrano attività proprie |
 | 7.8 Riposo | OK | |
 | 7.9 Allerta | OK | |
 | 7.10 Incanto (tessere e segnalini) | OK | |
@@ -142,7 +142,7 @@ Data della verifica: 10 novembre 2026.
 ## Riepilogo
 
 - Regole base (sezioni 2-9): 67 voci. OK 56, semplificate 11, mancanti 0.
-- Restano semplificati soprattutto: 12 incantesimi non lanciabili, capi ingaggiati senza turni propri, trasformazioni degli incantatori nativi, ricerca e commercio dei personaggi guidati dal computer.
+- Restano semplificati soprattutto: 4 incantesimi non lanciabili, capi ingaggiati senza attività proprie, i personaggi guidati dal computer.
 - Regole avanzate e opzionali (sezioni 10-11): 25 voci, 24 mancanti e 1 semplificata. Non servono per i sei scenari.
 - Fonte del testo: il regolamento Super contenuto nel mod di Tabletop Simulator della cartella Ludoteca/Magic Realm.
 

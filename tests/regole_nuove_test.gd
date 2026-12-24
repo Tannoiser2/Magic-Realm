@@ -45,6 +45,20 @@ func _init() -> void:
 	for i in om["fight"]:
 		if p["chits"][i]["tipo"] == "G": g_in_f = true
 	ok(g_in_f, "magia come combattimento")
+	# trasformazione di un mostro: diventa una rana senza attacco
+	var mm: Dictionary = g.s["mostri"][mid]
+	mm["forma"] = Arcano.FORME[5].duplicate()
+	ok(str(g.combat._lato(mm)[0]) == "" and int(g.combat._lato(mm)[1]) == 3, "rana")
+	# un personaggio trasformato in leone ha vulnerabilità Pesante
+	p["forma"] = Arcano.FORME[1].duplicate()
+	ok(g.vulnerabilita(p) >= 3, "leone")
+	p.erase("forma")
+	# altera oggetto: il peso dell'arma cambia fino a domani
+	var arma: Dictionary = g.arma_attiva(p)
+	if not arma.is_empty():
+		g.s["dadi"] = [5]
+		g.arcano.applica_effetto_giorno(p, p, "i_alter_object")
+		ok(g.peso_oggetto(arma) == 4, "arma tremenda")
 	# ritiro
 	g.ritira()
 	ok(g.s["fine"] == "ritiro", "ritiro")

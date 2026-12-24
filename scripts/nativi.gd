@@ -277,9 +277,28 @@ func _dove_gruppo(gid: String) -> String:
 func segui(p: Dictionary) -> void:
 	## i nativi ingaggiati si spostano con chi li ha assunti
 	for gid in r.s.get("nativi", {}):
-		if r.s["nativi"][gid]["ingaggio"] == p["pid"]:
+		if r.s["nativi"][gid]["ingaggio"] == p["pid"] and not r.s["nativi"][gid].get("resta", false):
 			for m in vivi(gid):
 				m["dove"] = p["dove"]
+
+## ordine ai nativi ingaggiati: seguirti o restare a guardia della radura dove si trovano
+func ordina(p: Dictionary, gid: String, resta: bool) -> void:
+	var st: Dictionary = r.s["nativi"][gid]
+	if st["ingaggio"] != p["pid"]:
+		return
+	st["resta"] = resta
+	if not resta:
+		for m in vivi(gid):
+			m["dove"] = p["dove"]
+	r.scrivi("%s %s." % [gruppo(gid)["nome"], "restano a guardia di " + r.nome_r(_dove_gruppo(gid)) if resta else "tornano a seguire " + p["nome"]])
+	r.cambiato.emit()
+
+func gruppi_ingaggiati(p: Dictionary) -> Array:
+	var a := []
+	for gid in r.s.get("nativi", {}):
+		if r.s["nativi"][gid]["ingaggio"] == p["pid"]:
+			a.append(gid)
+	return a
 
 func ingaggiati(p: Dictionary) -> Array:
 	var a := []

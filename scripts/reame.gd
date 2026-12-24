@@ -355,6 +355,11 @@ func tiro(p: Dictionary, contesto: String) -> Array:
 
 # ------------------------------------------------------------ oggetti e segnalini d'azione
 func peso_oggetto(o: Dictionary) -> int:
+	if o.has("peso_alt"):
+		if int(o.get("peso_alt_fine", 0)) >= int(s.get("giorno", 0)):
+			return Dati.peso_i(str(o["peso_alt"])) if str(o["peso_alt"]) != "X" else 5
+		o.erase("peso_alt")
+		o.erase("peso_alt_fine")
 	if Dati.tesori.has(o["id"]) and Dati.tesori[o["id"]].get("eff", {}).has("pa"):
 		return Dati.peso_i(str(Dati.tesori[o["id"]]["eff"]["pa"]))
 	if Dati.tesori.has(o["id"]):
@@ -424,8 +429,11 @@ func vulnerabilita(p: Dictionary) -> int:
 	if p.get("berserk", false):
 		return 4
 	var v := Dati.peso_i(def_pg(p)["vuln"])
-	if usa_regola("magia") and arcano != null and arcano.effetto(p, "dimensione"):
-		v = mini(4, v + 1)
+	if usa_regola("magia") and arcano != null:
+		if p.get("forma") is Dictionary:
+			v = Dati.peso_i(str(p["forma"]["vuln"]))
+		if arcano.effetto(p, "dimensione"):
+			v = clampi(v + int(p.get("dim_vuln", 1)), 1, 4)
 	return v
 
 func descr_chit(c: Dictionary) -> String:
@@ -898,6 +906,8 @@ func costo_mossa(p: Dictionary, a: String, b: String) -> int:
 	return 1
 
 func arco_percorribile(p: Dictionary, e: Dictionary) -> bool:
+	if int(s.get("spine", {}).get(str(e["id"]), -1)) >= int(s.get("giorno", 0)) and not (usa_regola("magia") and arcano.effetto(p, "nebbia_corpo")):
+		return false
 	if e["tipo"] == "nascosto" or e["tipo"] == "segreto":
 		if usa_regola("magia") and arcano.effetto(p, "intuito"):
 			return true  # Meditazione, Intuizione: si passa anche dove non si è ancora scoperto
@@ -1582,6 +1592,14 @@ func mezzanotte() -> void:
 	for p in vivi():
 		p["indizi"] = {}
 		p["nemici"] = false
+		pass
+	for id in s.get("mostri", {}):
+		var mn: Dictionary = s["mostri"][id]
+		if mn.has("forma_fine"):
+			mn.erase("forma")
+			mn.erase("forma_fine")
+		mn.erase("nebbia_fine")
+	for p in vivi():
 		# pozioni, unguenti e grassi usati svaniscono a mezzanotte
 		for o in p["oggetti"].duplicate():
 			if o.get("usata", false):

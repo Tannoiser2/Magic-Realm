@@ -1655,8 +1655,9 @@ func _pannello_piano() -> void:
 			_pannello_piano(), 17)
 		bv.disabled = pieno
 		hb.add_child(bv)
-	var hb2 := HBoxContainer.new()
-	hb2.add_theme_constant_override("separation", 8)
+	var hb2 := HFlowContainer.new()
+	hb2.add_theme_constant_override("h_separation", 8)
+	hb2.add_theme_constant_override("v_separation", 6)
 	box_azioni.add_child(hb2)
 	hb2.add_child(_bott("Togli l'ultima", func():
 		if not piano.is_empty():
@@ -1682,6 +1683,12 @@ func _pannello_piano() -> void:
 				continue
 			hb2.add_child(_bott("Segui %s (tutto il giorno)" % guida["nome"],
 				func(): _rispondi([{"a": "F", "guida": guida["pid"]}]), 15))
+	if g.usa_regola("ingaggio"):
+		for gid in g.nativi.gruppi_ingaggiati(u):
+			var resta: bool = g.s["nativi"][gid].get("resta", false)
+			hb2.add_child(_bott(("%s: tornate con me" if resta else "%s: restate qui") % Nativi.gruppo(gid)["nome"], func():
+				g.nativi.ordina(u, gid, not resta)
+				_pannello_piano(), 14))
 	if tut == null or not tut.attivo:
 		hb2.add_child(_bott("Ritirati", _chiedi_ritiro, 14))
 

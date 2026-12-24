@@ -29,7 +29,7 @@ func _mostri_qui(k: String) -> Array:
 		var m: Dictionary = r.s["mostri"][id]
 		if r.e_classico() and m.has("nativo") and not r.usa_regola("combattimento_pg"):
 			continue
-		if m["dove"] == k and not m["morto"]:
+		if m["dove"] == k and not m["morto"] and str(m.get("controllato", "")) == "":
 			if m.has("nativo"):
 				var st: Dictionary = r.s["nativi"][m["nativo"]]
 				if st["ingaggio"] != "" or st["ostili"].is_empty():
@@ -45,10 +45,13 @@ func _mostri_qui(k: String) -> Array:
 
 func _alleati_qui(k: String) -> Array:
 	var a := []
-	if r.s.get("scenario", 1) < 5 or (r.e_classico() and not r.usa_regola("ingaggio")):
-		return a
-	for p in _pg_qui(k):
-		a.append_array(r.nativi.ingaggiati(p))
+	if not (r.s.get("scenario", 1) < 5 or (r.e_classico() and not r.usa_regola("ingaggio"))):
+		for p in _pg_qui(k):
+			a.append_array(r.nativi.ingaggiati(p))
+	for id in r.s["mostri"]:
+		var m: Dictionary = r.s["mostri"][id]
+		if not m["morto"] and m["dove"] == k and str(m.get("controllato", "")) != "":
+			a.append(m)
 	return a
 
 func combatti(k: String) -> void:
@@ -115,6 +118,14 @@ func combatti(k: String) -> void:
 		if m.has("ext"):
 			m["ext"]["lato"] = 0
 	r.scrivi("Il combattimento a %s termina." % r.nome_r(k))
+	# i non morti rianimati tornano polvere a fine combattimento
+	for id in r.s["mostri"]:
+		var mr: Dictionary = r.s["mostri"][id]
+		if mr.get("rianimato", false):
+			mr["morto"] = true
+			mr["dove"] = ""
+			mr.erase("rianimato")
+			mr.erase("controllato")
 	for x in C["legati"]:
 		var q := _pg(x[0])
 		if not q.is_empty():
@@ -137,6 +148,8 @@ func _in_lotta() -> Array:
 	return a
 
 func _lato(m: Dictionary) -> Array:
+	if m.get("forma") is Dictionary:
+		return [m["forma"]["att"], m["forma"]["mossa"]]
 	var d := Dati.tipo_mostro(m["tipo"])
 	var l: Array = d["scuro"] if m["lato"] == 1 else d["chiaro"]
 	return l
@@ -164,6 +177,20 @@ func _round() -> bool:
 	r.scrivi("— Round %d —" % C["round"], "round")
 	r.cambiato.emit()
 	var mostri := _mostri_qui(k)
+	# Super 8.9.1.f: Incantatori ed Evocatori nativi lanciano il loro incantesimo su se stessi al primo round
+	if bool(C["primo"]):
+		for m in mostri:
+			var gm: String = m.get("nativo", "")
+			if not Dati.tipo_mostro(m["tipo"]).get("nome", "").begins_with("Incantatore"):
+				continue
+			if gm == "conjurors" and not (m.get("forma") is Dictionary):
+				var tf := r.d6()
+				m["forma"] = Arcano.FORME[tf - 1].duplicate()
+				m["forma_fine"] = int(r.s["giorno"])
+				r.scrivi("%s si trasforma in %s!" % [r.nome_mostro(m), m["forma"]["nome"]], "mostri")
+			elif gm == "enchanters":
+				m["nebbia_fine"] = int(r.s["giorno"])
+				r.scrivi("%s si dissolve in nebbia: le armi lo attraversano." % r.nome_mostro(m), "mostri")
 	if r.s["scenario"] >= 4 and bool(C["primo"]):
 		for p in _in_lotta():
 			if p["umano"]:
@@ -608,6 +635,12 @@ func _posiziona_mostri() -> void:
 
 # ------------------------------------------------------------ risoluzione
 func _harm_base_pg(p: Dictionary, chit: Dictionary, cerchio: String, armatura: bool, con_stelle := true) -> int:
+	if p.get("forma") is Dictionary and str(p["forma"]["att"]) != "":
+		var atf := Dati.attacco(str(p["forma"]["att"]))
+		var st0: int = int(atf["s"])
+		if armatura and st0 > 0:
+			st0 -= 1
+		return Dati.peso_i(atf["f"]) + (st0 if con_stelle else 0)
 	var a := r.arma_attiva(p)
 	var id: String = a.get("id", "pugnale")
 	var w: Dictionary = Dati.oggetti["armi"][id]
@@ -634,6 +667,8 @@ func _harm_alchimista(armatura: bool) -> int:
 	return 2 + (2 if armatura else 3)
 
 func _vel_attacco_pg(p: Dictionary, chit: Dictionary) -> int:
+	if p.get("forma") is Dictionary and str(p["forma"]["att"]) != "":
+		return int(Dati.attacco(str(p["forma"]["att"]))["v"])
 	var a := r.arma_attiva(p)
 	var w: Dictionary = Dati.oggetti["armi"][a.get("id", "pugnale")]
 	var lato: Array = w["inallerta"] if a.get("allerta", false) else w["normale"]
@@ -661,6 +696,8 @@ func _risolvi() -> bool:
 				continue
 			if r.s["scenario"] >= 4 and r.arcano.effetto(p, "nebbia_corpo"):
 				continue
+			if p.get("forma") is Dictionary and (str(p["forma"]["att"]) == "" or str(p["forma"]["att"]).begins_with("V")):
+				continue  # uccello, scoiattolo, rana: non si attacca
 			var ch: Dictionary = p["chits"][u[kind]["chit"]]
 			colpi.append({"da": p["pid"], "verso": u["bersaglio"], "dir": u[kind]["cerchio"], "vel": _vel_attacco_pg(p, ch),
 				"lung": int(w["lung"]), "parata": kind == "parata", "pg": true, "chit": u[kind]["chit"], "missile": bool(w["missile"]) and kind == "attacco"})
@@ -759,6 +796,8 @@ func _risolvi() -> bool:
 			else:
 				var q := _pg(bersaglio)
 				vel_m = int(mu["tempo"]) if mu.get("cavallo", false) else r.vel_chit(q, q["chits"][mu["chit"]])
+				if q.get("forma") is Dictionary:
+					vel_m = int(q["forma"]["mossa"])
 				if mu.get("cavallo", false) and r.s["scenario"] >= 4 and not r.arcano.eff(q, "speroni").is_empty():
 					vel_m = max(1, vel_m - 1)
 				if C["magia"]["grazia"].has(bersaglio):
@@ -954,6 +993,9 @@ func _colpisci_pg(q: Dictionary, c: Dictionary, attaccante) -> bool:
 
 func _colpisci_mostro(m: Dictionary, c: Dictionary, p: Dictionary, sul_cavallo: bool) -> bool:
 	var d := Dati.tipo_mostro(m["tipo"])
+	if int(m.get("nebbia_fine", -1)) == int(r.s["giorno"]):
+		r.scrivi("Il colpo di %s attraversa %s, fatto di nebbia." % [p["nome"], r.nome_mostro(m)])
+		return false
 	var armato: bool = d.get("armato", false)
 	var scudo := false
 	if m["tipo"] == "minotauro" and m["ext"]["vivo"] and C["pos"].get(m["id"], {}).get("scudo", "") == c["dir"]:
@@ -989,10 +1031,14 @@ func _colpisci_mostro(m: Dictionary, c: Dictionary, p: Dictionary, sul_cavallo: 
 		r.scrivi("Il colpo di %s non ferma il destriero scheletro%s." % [p["nome"], testo])
 		return false
 	var vuln := Dati.peso_i(d["peso"])
+	if m.get("forma") is Dictionary:
+		vuln = Dati.peso_i(str(m["forma"]["vuln"]))
 	if C["magia"].get("ridotti", {}).has(m["id"]):
-		vuln = max(1, vuln - 1)
+		vuln = clampi(vuln + int(C["magia"]["ridotti"][m["id"]]), 1, 4)
 	if h >= vuln:
 		m["morto"] = true
+		m["morto_dove"] = C.get("k", "")
+		m["morto_giorno"] = int(r.s["giorno"])
 		m["dove"] = ""
 		C["assegnati"].erase(m["id"])
 		var n: int = C["molt"].get(p["pid"], 0) + 1
@@ -1291,6 +1337,61 @@ func _risolvi_incantesimi() -> bool:
 						C["assegnati"].erase(b)
 					r.scrivi("%s viene portat{oa} via a %s!" % [_nome(b), r.nome_r(dest)], "bene")
 					ev = true
+			"trasforma":
+				var tf := r.d6()
+				var forma: Dictionary = Arcano.FORME[tf - 1].duplicate()
+				if b.begins_with("p"):
+					_pg(b)["forma"] = forma
+				elif b != "":
+					r.M(b)["forma"] = forma
+				r.scrivi("%s si trasforma in %s (dado %d)!" % [_nome(b), forma["nome"], tf], "bene")
+				ev = true
+			"assorbi":
+				if b != "" and not b.begins_with("p"):
+					var ma := r.M(b)
+					var la: Array = _lato(ma)
+					p["forma"] = {"nome": r.nome_mostro(ma), "att": str(la[0]), "mossa": int(la[1]), "vuln": Dati.tipo_mostro(ma["tipo"])["peso"]}
+					ma["dove"] = ""
+					C["assegnati"].erase(b)
+					r.scrivi("%s assorbe l'essenza di %s e ne prende la forma!" % [p["nome"], r.nome_mostro(ma)], "bene")
+					ev = true
+			"chiedi_demone":
+				if b != "" and not b.begins_with("p") and r.M(b)["tipo"] in Arcano.DEMONI:
+					var t0 := r.tessera(C["k"])
+					for kk in r.vicini_di(p, C["k"]) + [C["k"]]:
+						var tt2 := r.tessera(kk)
+						if not p["sbirciati"].has(str(tt2)):
+							r.sbircia(p, tt2)
+							break
+					r.scrivi("Il demone risponde alle domande di %s." % p["nome"], "bene")
+				else:
+					r.scrivi("Serve un demone come bersaglio.")
+			"rianima":
+				var best_m := {}
+				for mid2 in r.s["mostri"]:
+					var mm: Dictionary = r.s["mostri"][mid2]
+					if mm["morto"] and mm.get("morto_dove", "") == C["k"] and int(mm.get("morto_giorno", -1)) == int(r.s["giorno"]) and not mm.has("nativo"):
+						if best_m.is_empty() or Dati.peso_i(Dati.tipo_mostro(mm["tipo"])["peso"]) > Dati.peso_i(Dati.tipo_mostro(best_m["tipo"])["peso"]):
+							best_m = mm
+				if best_m.is_empty():
+					r.scrivi("Non c'è nessun caduto da rianimare stanotte.")
+				else:
+					best_m["morto"] = false
+					best_m["dove"] = C["k"]
+					best_m["controllato"] = p["pid"]
+					best_m["rianimato"] = true
+					r.scrivi("%s si rialza come non morto e combatte per %s!" % [r.nome_mostro(best_m), p["nome"]], "bene")
+					ev = true
+			"doma_cavallo":
+				if b.begins_with("p"):
+					var cav: Dictionary = r._cavallo_cavalcato(_pg(b))
+					if not cav.is_empty():
+						_pg(b)["cavalli"].erase(cav)
+						cav["attivo"] = false
+						p["cavalli"] = p.get("cavalli", []) + [cav]
+						r.scrivi("Il cavallo di %s obbedisce ora a %s!" % [_nome(b), p["nome"]], "bene")
+					else:
+						r.scrivi("%s non cavalca nessun cavallo." % _nome(b))
 			"sussurro":
 				C["magia"]["sussurro"] = true
 				r.scrivi("I cavalli della radura non possono galoppare.", "bene")
@@ -1308,8 +1409,9 @@ func _risolvi_incantesimi() -> bool:
 					ev = true
 			"dimensione":
 				if not b.begins_with("p") and b != "":
-					C["magia"]["ridotti"][b] = true
-					r.scrivi("%s rimpicciolisce!" % _nome(b), "bene")
+					var td := r.d6()
+					C["magia"]["ridotti"][b] = [1, 1, 0, 0, -1, -1][td - 1]
+					r.scrivi("%s cambia dimensione (dado %d): %s." % [_nome(b), td, ["più duro", "più grande", "più grasso", "più magro", "più piccolo", "più debole"][td - 1]], "bene")
 				else:
 					r.arcano.applica_effetto_giorno(p, _pg(b) if b.begins_with("p") else p, id)
 					continue
@@ -1349,6 +1451,8 @@ func _risolvi_incantesimi() -> bool:
 
 func _uccidi_mostro(p: Dictionary, m: Dictionary) -> void:
 	m["morto"] = true
+	m["morto_dove"] = C.get("k", "")
+	m["morto_giorno"] = int(r.s["giorno"])
 	m["dove"] = ""
 	C["assegnati"].erase(m["id"])
 	var n: int = C["molt"].get(p["pid"], 0) + 1
@@ -1411,6 +1515,8 @@ func _colpo_magico(p: Dictionary, bid: String, peso: int, stelle: int, _lung: in
 		testo2 = " (dado %d)" % mt2[1]
 	if h2 >= Dati.peso_i(d["peso"]):
 		m["morto"] = true
+		m["morto_dove"] = C.get("k", "")
+		m["morto_giorno"] = int(r.s["giorno"])
 		m["dove"] = ""
 		C["assegnati"].erase(m["id"])
 		var n: int = C["molt"].get(p["pid"], 0) + 1
@@ -1447,10 +1553,12 @@ func _attacchi_alleati() -> bool:
 		var h := Dati.peso_i(at["f"]) + st
 		if h >= Dati.peso_i(db["peso"]):
 			bersaglio["morto"] = true
+			bersaglio["morto_dove"] = C.get("k", "")
+			bersaglio["morto_giorno"] = int(r.s["giorno"])
 			bersaglio["dove"] = ""
 			C["assegnati"].erase(bersaglio["id"])
 			r.scrivi("%s uccide %s." % [nome_a, r.nome_mostro(bersaglio)], "bene")
-			var capo := r.P(r.s["nativi"][a["nativo"]]["ingaggio"])
+			var capo := r.P(r.s["nativi"][a["nativo"]]["ingaggio"]) if a.has("nativo") else {}
 			if not capo.is_empty():
 				r.uccisione_mostro(capo, bersaglio, 1)
 			ev = true
