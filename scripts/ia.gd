@@ -58,10 +58,16 @@ func piano(p: Dictionary, d: Dictionary) -> Array:
 	var pl := []
 	# troppo malconcio: riposa
 	if r.s["scenario"] >= 2 and (sal[1] + sal[2] >= 3 or sal[2] >= 2 or r.movimento_max(p) < r.carico_max(p)):
-		for i in range(n):
+		# prima ci si allontana dai mostri della radura, poi ci si nasconde e si riposa
+		if r.s["scenario"] >= 3 and _mostri_in_radura(p["dove"]):
+			for k in r.vicini_di(p, p["dove"]):
+				if not _mostri_in_radura(k) and r.costo_mossa(p, p["dove"], k) == 1:
+					pl.append({"a": "M", "dest": k})
+					break
+		if r.s["scenario"] >= 3:
+			pl.append({"a": "H"})
+		while pl.size() < n:
 			pl.append({"a": "R"})
-		if r.s["scenario"] >= 3 and not p["nascosto"]:
-			pl[0] = {"a": "H"}
 		return pl
 	var obiettivo := _obiettivo(p)
 	var dest: String = obiettivo.get("dest", "")
@@ -96,7 +102,7 @@ func piano(p: Dictionary, d: Dictionary) -> Array:
 	var arrivato: bool = percorso.is_empty() or (pl.size() > 0 and pl[pl.size() - 1].get("dest", "") == dest)
 	var gia_nascosto: bool = pl.any(func(x): return x.get("a", "") == "H")
 	for i in range(resto):
-		if obiettivo.get("cerca", false) and arrivato and (gia_nascosto or i < resto - 1 or r.s["scenario"] < 3):
+		if obiettivo.get("cerca", false) and arrivato and (gia_nascosto or i < resto - 1 or r.s["scenario"] < 3 or resto >= 3):
 			pl.append({"a": "S"})
 		elif r.s["scenario"] >= 3 and i == resto - 1 and not obiettivo.get("caccia", false) and not gia_nascosto:
 			pl.append({"a": "H"})
@@ -355,7 +361,7 @@ func tabella(p: Dictionary, _d: Dictionary) -> Dictionary:
 	var t := r.tessera(p["dove"])
 	if p["indizi"].has(str(t)):
 		return {"tabella": "localizza", "radura": p["dove"]}
-	if r.s["scenario"] >= 2 and r.rng.randi_range(0, 3) == 0:
+	if r.s["scenario"] == 2 and r.rng.randi_range(0, 3) == 0:
 		return {"tabella": "cerca", "radura": p["dove"]}
 	return {"tabella": "scruta", "radura": p["dove"]}
 
