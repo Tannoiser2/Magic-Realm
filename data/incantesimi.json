@@ -205,8 +205,8 @@
 "tipo": "III",
 "colore": "gold",
 "durata": "Combat",
-"testo": "Nessun cavallo nella radura può galoppare.",
-"eff": "",
+"testo": "In questo combattimento nessun cavallo della radura può galoppare: niente fughe a cavallo.",
+"eff": "sussurro",
 "img": "incantesimi/i_horse_whisper.webp"
 },
 "i_illusion": {
@@ -225,8 +225,8 @@
 "tipo": "III",
 "colore": "gold",
 "durata": "Permanent",
-"testo": "Il bersaglio si muove in una radura a caso.",
-"eff": "",
+"testo": "Il bersaglio (mostro o personaggio) si smarrisce in una radura a caso della stessa tessera ed esce dal combattimento.",
+"eff": "perso",
 "img": "incantesimi/i_lost.webp"
 },
 "i_migration": {
@@ -345,8 +345,8 @@
 "tipo": "IV",
 "colore": "purple",
 "durata": "Fly",
-"testo": "In montagna: il bersaglio vola via.",
-"eff": "",
+"testo": "Solo se l'incantatore è in montagna: il bersaglio viene portato in volo in una radura a caso di una tessera vicina ed esce dal combattimento.",
+"eff": "uragano",
 "img": "incantesimi/i_hurricane_winds.webp"
 },
 "i_ice_bolt": {
@@ -505,8 +505,8 @@
 "tipo": "V",
 "colore": "black",
 "durata": "Instant",
-"testo": "Evoca un demone nel combattimento.",
-"eff": "",
+"testo": "Un demone compare nel combattimento e attacca il bersaglio.",
+"eff": "evoca_demone",
 "img": "incantesimi/i_summon_demon.webp"
 },
 "i_alter_object": {
@@ -525,8 +525,8 @@
 "tipo": "VI",
 "colore": "purple",
 "durata": "Day",
-"testo": "Cambia peso e vulnerabilità del bersaglio.",
-"eff": "",
+"testo": "Su un mostro: rimpicciolisce e si uccide con un colpo di un peso più leggero. Su un personaggio: fino a domani cresce e la sua vulnerabilità sale di un livello.",
+"eff": "dimensione",
 "img": "incantesimi/i_alter_size.webp"
 },
 "i_dissolve_spell": {
@@ -575,8 +575,8 @@
 "tipo": "VI",
 "colore": "purple",
 "durata": "Permanent",
-"testo": "Il bersaglio diventa nebbia.",
-"eff": "",
+"testo": "Fino a domani il bersaglio è fatto di nebbia: nessuno può colpirlo, ma nemmeno lui può attaccare.",
+"eff": "nebbia_corpo",
 "img": "incantesimi/i_melt_into_mist.webp"
 },
 "i_mountain_surge": {
@@ -625,8 +625,8 @@
 "tipo": "VI",
 "colore": "black",
 "durata": "Permanent",
-"testo": "Il bersaglio svanisce dal mondo.",
-"eff": "",
+"testo": "Fino a domani il bersaglio resta sempre nascosto: non può essere bloccato né trovato.",
+"eff": "svanito",
 "img": "incantesimi/i_world_fades.webp"
 },
 "i_charm_snake": {
@@ -715,8 +715,8 @@
 "tipo": "VII",
 "colore": "grey",
 "durata": "Day",
-"testo": "Il bersaglio sceglie quando fare il turno.",
-"eff": "",
+"testo": "Fino a domani il bersaglio sceglie quando fare il suo turno, come chi è Astuto.",
+"eff": "premonizione",
 "img": "incantesimi/i_premonition.webp"
 },
 "i_protection_from_magic": {
@@ -825,8 +825,8 @@
 "tipo": "VIII",
 "colore": "purple",
 "durata": "Instant",
-"testo": "Sposta un segnalino di suono.",
-"eff": "",
+"testo": "Tutti i mostri della tessera accorrono nella radura dell'incantatore.",
+"eff": "fischio",
 "img": "incantesimi/i_whistle_for_monsters.webp"
 }
 }

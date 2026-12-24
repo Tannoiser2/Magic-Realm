@@ -15,8 +15,8 @@ Data della verifica: 10 novembre 2026.
 | 2.2 Mostri, nativi, viaggiatori | OK | dati originali; i nativi incantatori non lanciano magie (SEMPL.) |
 | 2.3.3 Cavalli | OK | da scenario 5: cavalli dei nativi (Chart of Clans), carico, movimento, manovre |
 | 2.3.4-2.3.5 Armi e armature | OK | |
-| 2.3.6-2.3.7 Tesori | SEMPL. | 96 tesori su 152 con effetto in gioco; gli altri si vendono o valgono punti |
-| 2.3.8 Incantesimi | SEMPL. | 59 su 83 si lanciano (17 aggiunti: incantesimi di luogo, rapporti con i nativi, scambi di tipo magico, comando di mostri); gli altri 24 si imparano soltanto |
+| 2.3.6-2.3.7 Tesori | SEMPL. | tutti i 152 tesori hanno un effetto in gioco (dicembre 2026: pozioni, unguenti, grassi, mantelli, bracciali, sfera, liuto, artiglio...). I tesori propri del Super di cui non abbiamo il testo originale (Talismano, Grumo d'osso, Scheggia di cristallo, Prisma dei colori, Sacca di ossa, Speroni, Vele, Esca profumata, Catene, Segugio, Bardatura, Collana d'ossa, Amuleto degli spiriti, Mappa del Reame) hanno un effetto ricavato dal nome |
+| 2.3.8 Incantesimi | SEMPL. | 68 su 83 si lanciano. Mancano: Profezia, Spine, Controllo del cavallo, Migrazione, Assorbi essenza, Chiedi al demone, Rianima, Altera oggetto, Incanta artefatto, Fantasma, Trasforma, Scatena il potere, Incantesimo libero, Unisciti, Meditazione |
 | 2.3.9 Artefatti e libri degli incantesimi | OK | si leggono con la Ricerca (rune) |
 | 2.4 Scheda di preparazione (guarnigioni, visitatori, tesori nei tesori) | SEMPL. | i «tesori nei tesori» sono ridotti a carte casuali nel sito |
 | 2.5-2.6 Pezzi del personaggio, diario | OK | scheda personaggio e registro a schermo |
@@ -90,7 +90,7 @@ Data della verifica: 10 novembre 2026.
 | 8.12 Disimpegno | OK | |
 | 8.13 Bottino (fama, notorietà, oro) | SEMPL. | manca la regola dei «rapporti rovinati» |
 | 8.14 Fine combattimento | OK | |
-| 8.15 Mezzanotte | SEMPL. | **nuovo**: le armi tornano non in allerta; pozioni non ancora implementate |
+| 8.15 Mezzanotte | OK | le armi tornano non in allerta; le pozioni usate svaniscono |
 | 8.16 Rigenerazione di fine mese | OK | **nuovo**: anche i nativi |
 
 ## 9 — Fine partita
@@ -98,7 +98,7 @@ Data della verifica: 10 novembre 2026.
 | Regola | Stato | Note |
 | --- | --- | --- |
 | 9.1 Morte e nuovo inizio | OK | **nuovo**: dallo scenario 3 si ricomincia alla Locanda il giorno dopo il successivo, con una nuova missione privata e (scenario 6) nuovi PV |
-| 9.2 Ritirarsi dal gioco | SEMPL. | si può solo abbandonare la partita |
+| 9.2 Ritirarsi dal gioco | OK | pulsante «Ritirati» nel piano del giorno: la partita finisce con il punteggio raggiunto |
 | 9.3 Vittoria e punteggio | OK | regole proprie di ogni scenario |
 | 9.4 Chiarimenti sulle missioni | SEMPL. | |
 | 9.5 Limite di tempo | OK | 56 giorni, 84 nello scenario 6 |
@@ -141,10 +141,11 @@ Data della verifica: 10 novembre 2026.
 
 ## Riepilogo
 
-- Regole base (sezioni 2-9): 67 voci. OK 51, semplificate 14, mancanti 2 (clan, campagne).
+- Regole base (sezioni 2-9): 67 voci. OK 53, semplificate 12, mancanti 2 (clan, campagne).
+- Clan e campagne mancano perché nel progetto non c'è la tabella dei clan né il testo delle campagne del Super.
 - Regole avanzate e opzionali (sezioni 10-11): 25 voci, 24 mancanti e 1 semplificata. Non servono per i sei scenari.
-- Lavori più importanti rimasti: incantesimi lanciabili (24 mancanti: trasformazioni, evocazioni, controllo di cavalli e personaggi, tabelle speciali), effetti dei tesori, capi ingaggiati con turni propri, clan, campagne, pozioni.
+- Rivali guidati dal computer (dicembre 2026): evitano le radure con mostri che non possono battere, si nascondono prima di attraversare tessere pericolose, riposano prima e usano le pozioni. Nelle partite di prova le morti in combattimento sono scese da circa 80 a circa 35 su 15 partite.
 
 ## Test
 
-`tests/incantesimi_nuovi_test.gd`, `tests/nascondiglio_test.gd`, `tests/ripartenza_super_test.gd`, `tests/partite_auto.gd` (scenari 1-6, tre semi), `tests/tutorial_auto.gd`.
+`tests/tesori_effetti_test.gd`, `tests/regole_nuove_test.gd`, `tests/incantesimi_nuovi_test.gd`, `tests/nascondiglio_test.gd`, `tests/ripartenza_super_test.gd`, `tests/partite_auto.gd` (scenari 1-6, tre semi), `tests/tutorial_auto.gd`.

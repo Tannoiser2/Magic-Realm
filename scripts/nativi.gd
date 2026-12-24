@@ -119,6 +119,8 @@ func rapporto(p: Dictionary, gid: String) -> int:
 			rel = max(rel, 1)
 		if r.arcano.effetto(p, "abbaglia"):
 			rel += 1
+		if int(r.s["scenario"]) >= 4 and not r.arcano.eff(p, "liuto").is_empty():
+			rel += 1
 		if r.arcano.effetto(p, "aura_negativa"):
 			rel -= 1
 	return clampi(rel, -2, 2)

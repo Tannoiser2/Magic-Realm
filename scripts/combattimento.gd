@@ -82,7 +82,7 @@ func combatti(k: String) -> void:
 			ordine.erase(pid)
 			ordine.append(pid)
 	C = {"k": k, "ordine": ordine, "assegnati": {}, "primo": true, "molt": {}, "round": 0, "quiete": 0, "eventi": [], "pos": {}, "uso": {},
-		"magia": {"pace": {}, "corteccia": {}, "scudo_sacro": {}, "pentacolo": {}, "antimagia": {}, "protezione": {}, "grazia": {}, "arma_incantata": {}, "goblin": {}, "pipistrelli": {}, "luce": false},
+		"magia": {"pace": {}, "corteccia": {}, "scudo_sacro": {}, "pentacolo": {}, "antimagia": {}, "protezione": {}, "grazia": {}, "arma_incantata": {}, "goblin": {}, "pipistrelli": {}, "luce": false, "sussurro": false, "ridotti": {}},
 		"legati": []}
 	r.scrivi("Combattimento a %s." % r.nome_r(k), "titolo")
 	r.cambiato.emit()
@@ -164,6 +164,14 @@ func _round() -> bool:
 	r.scrivi("— Round %d —" % C["round"], "round")
 	r.cambiato.emit()
 	var mostri := _mostri_qui(k)
+	if r.s["scenario"] >= 4 and bool(C["primo"]):
+		for p in _in_lotta():
+			if p["umano"]:
+				continue
+			for o in p["oggetti"]:
+				var e: Dictionary = Arcano.tesoro(o["id"]).get("eff", {}) if Arcano.e_tesoro(o["id"]) else {}
+				if e.get("pozione", false) and not o["attivo"] and (e.has("velocita") or e.has("morso") or e.has("penetra") or e.has("riflette") or e.has("para") or e.has("alchimista") or e.has("pelle") or e.has("stella") or e.has("presa")):
+					_attiva(p, o["id"])
 	# 1) adescare
 	if not mostri.is_empty():
 		for p in _in_lotta():
@@ -190,6 +198,10 @@ func _round() -> bool:
 		if cand.is_empty():
 			continue
 		var scelto: Dictionary = cand[0]
+		var con_esca: Array = cand.filter(func(p): return r.s["scenario"] >= 4 and not r.arcano.eff(p, "esca").is_empty())
+		if not con_esca.is_empty():
+			cand = [con_esca[0]]
+			scelto = con_esca[0]
 		if cand.size() > 1:
 			var best := -1
 			for p in cand:
@@ -411,7 +423,7 @@ func _opzioni_azione(p: Dictionary) -> Dictionary:
 	if not _trattenuto(p) and not ("Distratto" in p["maledizioni"]):
 		fuga = _chit_mossa_validi(p, v)
 	var cavallo: Dictionary = r._cavallo_cavalcato(p)
-	var fuga_cavallo: bool = not cavallo.is_empty() and CavalliClassici.tempo(cavallo, not cavallo.get("galoppo_usato", false)) < v and not _trattenuto(p)
+	var fuga_cavallo: bool = not C["magia"].get("sussurro", false) and not cavallo.is_empty() and CavalliClassici.tempo(cavallo, not cavallo.get("galoppo_usato", false)) < v and not _trattenuto(p)
 	var allerta := []
 	var a := r.arma_attiva(p)
 	if not a.is_empty() and not a["allerta"] and not ("Stanco" in p["maledizioni"]):
@@ -450,8 +462,18 @@ func _attiva(p: Dictionary, id: String) -> void:
 		if o["id"] != id:
 			continue
 		if o["attivo"]:
+			if o.get("usata", false):
+				r.scrivi("%s ha già usato %s: l'effetto dura fino a mezzanotte." % [p["nome"], Dati.nome_arma(id)])
+				return
 			o["attivo"] = false
 			r.scrivi("%s disattiva %s." % [p["nome"], Dati.nome_arma(id)])
+			return
+		if Arcano.e_tesoro(id) and Arcano.tesoro(id).get("eff", {}).get("pozione", false):
+			# pozioni, unguenti e grassi: si usano una volta e svaniscono a mezzanotte
+			o["attivo"] = true
+			o["usata"] = true
+			r.scrivi("%s usa %s: l'effetto dura fino a mezzanotte." % [p["nome"], Dati.nome_arma(id)], "bene")
+			r.arcano.sincronizza(p)
 			return
 		var arma: bool = Dati.oggetti["armi"].has(id)
 		for x in p["oggetti"]:
@@ -607,6 +629,10 @@ func _harm_base_pg(p: Dictionary, chit: Dictionary, cerchio: String, armatura: b
 		h += st
 	return h
 
+## Miscela dell'alchimista: proiettile di impatto Medio con tre stelle di affilatura
+func _harm_alchimista(armatura: bool) -> int:
+	return 2 + (2 if armatura else 3)
+
 func _vel_attacco_pg(p: Dictionary, chit: Dictionary) -> int:
 	var a := r.arma_attiva(p)
 	var w: Dictionary = Dati.oggetti["armi"][a.get("id", "pugnale")]
@@ -633,9 +659,20 @@ func _risolvi() -> bool:
 		for kind in ["attacco", "parata"]:
 			if u[kind].is_empty():
 				continue
+			if r.s["scenario"] >= 4 and r.arcano.effetto(p, "nebbia_corpo"):
+				continue
 			var ch: Dictionary = p["chits"][u[kind]["chit"]]
 			colpi.append({"da": p["pid"], "verso": u["bersaglio"], "dir": u[kind]["cerchio"], "vel": _vel_attacco_pg(p, ch),
 				"lung": int(w["lung"]), "parata": kind == "parata", "pg": true, "chit": u[kind]["chit"], "missile": bool(w["missile"]) and kind == "attacco"})
+	# Miscela dell'alchimista: un attacco di proiettile in più per round
+	for p in _in_lotta():
+		var u2: Dictionary = C["uso"][p["pid"]]
+		if r.s["scenario"] >= 4 and u2["bersaglio"] != "" and not r.arcano.eff(p, "alchimista").is_empty():
+			var dir2: String = u2["attacco"].get("cerchio", "thrust") if not u2["attacco"].is_empty() else "thrust"
+			colpi.append({"da": p["pid"], "verso": u2["bersaglio"], "dir": dir2, "vel": 4, "lung": 11, "parata": false, "pg": true,
+				"chit": -1, "missile": true, "alch": true})
+	# Mantello sfuggente: chi è attaccato solo da colpi lenti (5 o più) sposta la manovra
+	var sfuggenti := {}
 	# attacchi dei mostri (solo quelli assegnati attaccano)
 	for mid in C["assegnati"]:
 		var m := r.M(mid)
@@ -656,6 +693,19 @@ func _risolvi() -> bool:
 			var eat := Dati.attacco(str(el[0]))
 			colpi.append({"da": mid, "ext": true, "verso": bers, "dir": C["pos"][mid]["ext"]["riga"], "vel": int(eat["v"]),
 				"lung": int(e["lung"][m["ext"]["lato"]]), "parata": false, "pg": false, "at": eat, "missile": false, "rosso": false})
+	if r.s["scenario"] >= 4:
+		for q in _in_lotta():
+			if r.arcano.eff(q, "mantello").is_empty():
+				continue
+			var lenti := true
+			var qualcuno := false
+			for c0 in colpi:
+				if c0["verso"] == q["pid"] and not c0["parata"]:
+					qualcuno = true
+					if int(c0["vel"]) <= 4:
+						lenti = false
+			if qualcuno and lenti:
+				sfuggenti[q["pid"]] = true
 	var primo: bool = C["primo"]
 	colpi.sort_custom(func(a, b):
 		if primo:
@@ -709,6 +759,8 @@ func _risolvi() -> bool:
 			else:
 				var q := _pg(bersaglio)
 				vel_m = int(mu["tempo"]) if mu.get("cavallo", false) else r.vel_chit(q, q["chits"][mu["chit"]])
+				if mu.get("cavallo", false) and r.s["scenario"] >= 4 and not r.arcano.eff(q, "speroni").is_empty():
+					vel_m = max(1, vel_m - 1)
 				if C["magia"]["grazia"].has(bersaglio):
 					vel_m -= 1
 				col = mu["casella"]
@@ -728,9 +780,19 @@ func _risolvi() -> bool:
 			else:
 				colpisce = true
 		if not colpisce:
-			colpisce = c["vel"] < vel_m or INTERCETTA[c["dir"]] == col
+			var pari := false
+			var p_att := _pg(c["da"]) if c["pg"] else {}
+			if c["pg"] and r.s["scenario"] >= 4 and not c.get("alch", false):
+				pari = not r.arcano.eff(p_att, "morso").is_empty()
+			colpisce = c["vel"] < vel_m or (pari and c["vel"] <= vel_m)
+			if sfuggenti.has(bersaglio):
+				pass  # il Mantello sfuggente sposta la manovra: vale solo la velocità
+			elif INTERCETTA[c["dir"]] == col:
+				colpisce = true
+			elif c["pg"] and r.s["scenario"] >= 4 and vel_m >= 5 and not r.arcano.eff(p_att, "bracciali").is_empty():
+				colpisce = true  # Bracciali da battaglia: l'attacco si sposta nel cerchio giusto
 		if not colpisce:
-			if c["pg"]:
+			if c["pg"] and not c.get("alch", false):
 				var a := r.arma_attiva(_pg(c["da"]))
 				if not a.is_empty() and not a["allerta"]:
 					a["allerta"] = true
@@ -742,7 +804,7 @@ func _risolvi() -> bool:
 		if c["pg"]:
 			var p := _pg(c["da"])
 			var a := r.arma_attiva(p)
-			if not a.is_empty():
+			if not a.is_empty() and not c.get("alch", false) and (r.s["scenario"] < 4 or r.arcano.eff(p, "presa").is_empty()):
 				a["allerta"] = false
 			if bersaglio.begins_with("p"):
 				if await _colpisci_pg(_pg(bersaglio), c, p):
@@ -771,6 +833,9 @@ func _morto(id: String) -> bool:
 func _armatura_colpita(q: Dictionary, dir: String) -> Dictionary:
 	var ordine := []
 	for o in q["oggetti"]:
+		if o["attivo"] and str(Arcano.tesoro(o["id"]).get("eff", {}).get("para", "")) == "tutti":
+			ordine.append(o)
+	for o in q["oggetti"]:
 		if o["attivo"] and str(Arcano.tesoro(o["id"]).get("eff", {}).get("para", "")) == dir:
 			ordine.append(o)
 	for o in q["oggetti"]:
@@ -798,13 +863,17 @@ func _colpisci_pg(q: Dictionary, c: Dictionary, attaccante) -> bool:
 	var montato: Dictionary = r._cavallo_cavalcato(q)
 	var su_cavallo: bool = not montato.is_empty() and bool(u.get("manovra", {}).get("cavallo", false)) and not c.get("rosso", false)
 	var arm := {} if su_cavallo else _armatura_colpita(q, c["dir"])
+	# Grasso penetrante: l'arma ignora l'armatura (non gli unguenti, che fermano il colpo prima)
+	if attaccante != null and not arm.is_empty() and r.s["scenario"] >= 4 and not r.arcano.eff(attaccante, "penetra").is_empty() \
+			and str(Arcano.tesoro(arm["id"]).get("eff", {}).get("para", "")) != "tutti":
+		arm = {}
 	var corazzato: bool = (su_cavallo and CavalliClassici.tipo(montato) == "guerra") or (not su_cavallo and (not arm.is_empty() or (C.has("magia") and C["magia"]["corteccia"].has(q["pid"]))))
 	var h := 0
 	var testo := ""
 	var x_puro := false
 	if attaccante != null:
 		var p: Dictionary = attaccante
-		h = _harm_base_pg(p, p["chits"][c["chit"]], c["dir"], corazzato)
+		h = _harm_alchimista(corazzato) if c.get("alch", false) else _harm_base_pg(p, p["chits"][c["chit"]], c["dir"], corazzato)
 		if c["missile"]:
 			var mt := _missile(h, r.ha_abilita(p, "arciere"), r.ha_abilita(p, "mira"))
 			testo = " (proiettili, dado %d)" % mt[1]
@@ -834,6 +903,8 @@ func _colpisci_pg(q: Dictionary, c: Dictionary, attaccante) -> bool:
 	var chi := _nome(c["da"])
 	if su_cavallo:
 		var soglia: int = Dati.peso_i(str(CavalliClassici.definizione(montato["id"])["vulnerabilita"]))
+		if r.s["scenario"] >= 4 and not r.arcano.eff(q, "bardatura").is_empty():
+			soglia += 1
 		if h >= soglia:
 			q["cavalli"].erase(montato)
 			r.scrivi("%s colpisce e uccide il cavallo di %s!" % [chi, q["nome"]], "male")
@@ -855,11 +926,16 @@ func _colpisci_pg(q: Dictionary, c: Dictionary, attaccante) -> bool:
 		elif h == pa:
 			arm["danno"] = 1
 			esito = "è danneggiato"
-		if h >= 2:
+		var riflesso: bool = r.s["scenario"] >= 4 and not r.arcano.eff(q, "riflette").is_empty()
+		if h >= 2 and not riflesso:
 			u["ferite"] += 1
+		elif h >= 2:
+			r.scrivi("Il Grasso riflettente protegge %s: nessuna ferita." % q["nome"], "bene")
 		r.scrivi("%s colpisce %s sull'armatura (%s, danno %s%s): %s %s%s." % [chi, q["nome"], Dati.nome_arma(arm["id"]), Dati.NOMI_PESO[Dati.peso_s(h)], testo, Dati.nome_arma(arm["id"]), esito, ", una ferita" if h >= 2 else ""], "male")
 		return false
 	var vq := r.vulnerabilita(q)
+	if r.s["scenario"] >= 4 and not r.arcano.eff(q, "pelle").is_empty():
+		vq += 1
 	if C.has("magia") and C["magia"]["protezione"].has(q["pid"]):
 		vq += 1
 	if h >= vq:
@@ -882,7 +958,9 @@ func _colpisci_mostro(m: Dictionary, c: Dictionary, p: Dictionary, sul_cavallo: 
 		armato = true
 	if sul_cavallo:
 		armato = true
-	var h := _harm_base_pg(p, p["chits"][c["chit"]], c["dir"], armato)
+	if armato and r.s["scenario"] >= 4 and not r.arcano.eff(p, "penetra").is_empty():
+		armato = false
+	var h := _harm_alchimista(armato) if c.get("alch", false) else _harm_base_pg(p, p["chits"][c["chit"]], c["dir"], armato)
 	var testo := ""
 	if c["missile"]:
 		var mt := _missile(h, r.ha_abilita(p, "arciere"), r.ha_abilita(p, "mira"))
@@ -908,6 +986,8 @@ func _colpisci_mostro(m: Dictionary, c: Dictionary, p: Dictionary, sul_cavallo: 
 		r.scrivi("Il colpo di %s non ferma il destriero scheletro%s." % [p["nome"], testo])
 		return false
 	var vuln := Dati.peso_i(d["peso"])
+	if C["magia"].get("ridotti", {}).has(m["id"]):
+		vuln = max(1, vuln - 1)
 	if h >= vuln:
 		m["morto"] = true
 		m["dove"] = ""
@@ -1105,6 +1185,14 @@ func _mostro_trattenuto(m: Dictionary, bers: String) -> bool:
 		return true
 	if r.s["scenario"] >= 4 and bers.begins_with("p") and m["tipo"] in Arcano.DEMONI and not r.arcano.eff(_pg(bers), "santo").is_empty():
 		return true
+	if r.s["scenario"] >= 4 and bers.begins_with("p"):
+		var qb := _pg(bers)
+		if r.arcano.effetto(qb, "nebbia_corpo"):
+			return true
+		if str(m["tipo"]).begins_with("drago") and not r.arcano.eff(qb, "zanna").is_empty():
+			return true
+		if m["tipo"] in ["fantasma", "spettro"] and not r.arcano.eff(qb, "spiriti").is_empty():
+			return true
 	return false
 
 func _risolvi_incantesimi() -> bool:
@@ -1162,6 +1250,48 @@ func _risolvi_incantesimi() -> bool:
 					r.scrivi("%s obbedisce all'incantatore e non attaccherà più." % _nome(b), "bene")
 				else:
 					r.scrivi("L'incantesimo non ha effetto su quel bersaglio.")
+			"perso", "uragano":
+				var tt: int = r.tessera(C["k"])
+				if e == "uragano":
+					var vic: Array = []
+					for kk in r.mappa.radure_tessera(tt):
+						for ed in r.mappa.vicini.get(kk, []):
+							var t2: int = r.tessera(str(ed["b"]))
+							if t2 != tt and not (t2 in vic): vic.append(t2)
+					if not vic.is_empty():
+						tt = vic[r.rng.randi_range(0, vic.size() - 1)]
+				var dest_l: Array = r.mappa.radure_tessera(tt).filter(func(z): return z != C["k"])
+				if not dest_l.is_empty() and b != "":
+					var dest: String = dest_l[r.rng.randi_range(0, dest_l.size() - 1)]
+					if b.begins_with("p"):
+						_pg(b)["dove"] = dest
+					else:
+						r.M(b)["dove"] = dest
+						C["assegnati"].erase(b)
+					r.scrivi("%s viene portat{oa} via a %s!" % [_nome(b), r.nome_r(dest)], "bene")
+					ev = true
+			"sussurro":
+				C["magia"]["sussurro"] = true
+				r.scrivi("I cavalli della radura non possono galoppare.", "bene")
+			"evoca_demone":
+				var dem := ""
+				for id2 in r.s["mostri"]:
+					var m2: Dictionary = r.s["mostri"][id2]
+					if m2["tipo"] in ["demone", "demone_alato"] and not m2["morto"] and m2["dove"] == "":
+						dem = id2
+						break
+				if dem != "" and b != "":
+					r.M(dem)["dove"] = C["k"]
+					C["assegnati"][dem] = b if b.begins_with("p") else p["pid"]
+					r.scrivi("Un demone compare e si getta su %s!" % _nome(C["assegnati"][dem]), "mostri")
+					ev = true
+			"dimensione":
+				if not b.begins_with("p") and b != "":
+					C["magia"]["ridotti"][b] = true
+					r.scrivi("%s rimpicciolisce!" % _nome(b), "bene")
+				else:
+					r.arcano.applica_effetto_giorno(p, _pg(b) if b.begins_with("p") else p, id)
+					continue
 			"smussa":
 				if not b.begins_with("p"):
 					if not C["magia"].has("smussati"): C["magia"]["smussati"] = {}

@@ -17,7 +17,7 @@ const DURATE := {"Instant": "istantaneo", "Attack": "attacco", "Combat": "combat
 	"Phase": "fase", "Fly": "volo", "Move": "movimento"}
 ## incantesimi che si lanciano solo in combattimento contro altri
 const SOLO_COMBATTIMENTO := ["vampata", "pietre", "fulmine", "ghiaccio", "inondazione", "crollo", "pace", "smussa", "esorcismo", "anima",
-	"incanta_serpente", "guida_bestia", "elementi", "aura_negativa"]
+	"incanta_serpente", "guida_bestia", "elementi", "aura_negativa", "perso", "uragano", "sussurro", "evoca_demone"]
 ## incantesimi che agiscono su un luogo (la radura o la tessera dell'incantatore)
 const LUOGO_RADURA := ["montagna", "venti"]
 const LUOGO_TESSERA := ["gelo", "nebbia", "tempesta"]
@@ -531,11 +531,16 @@ func _ricevi_carta(p: Dictionary, id: String, pila: Array, stagno: bool) -> void
 					for c in dentro:
 						_dai_tesoro(p, str(c))
 					r.s["twt"][id]["carte"] = []
+					p["oro"] += 50
+					r.scrivi("Nel Forziere ci sono anche 50 monete d'oro.", "bene")
 				else:
 					pila.append(id)
 			"maledizione":
 				r.scrivi("%s trova %s: una maledizione lo colpisce!" % [p["nome"], d["nome"]], "male")
 				maledici(p, "maledizione")
+				if id == "w_remains_of_thief":
+					p["oro"] += 20
+					r.scrivi("Tra i resti del ladro %s trova anche 20 monete d'oro." % p["nome"], "bene")
 			"ipnosi":
 				r.scrivi("%s trova %s: un'ipnosi lo colpisce!" % [p["nome"], d["nome"]], "male")
 				maledici(p, "ipnosi")
@@ -553,7 +558,8 @@ func _dai_tesoro(p: Dictionary, id: String) -> void:
 
 func _attiva_nuovo(p: Dictionary, o: Dictionary) -> void:
 	if e_tesoro(o["id"]):
-		o["attivo"] = true
+		# le pozioni restano da usare: si attivano quando servono e svaniscono a mezzanotte
+		o["attivo"] = not tesoro(o["id"]).get("eff", {}).get("pozione", false)
 	elif Dati.oggetti["armature"].has(o["id"]):
 		var gia := false
 		for x in p["oggetti"]:
@@ -781,6 +787,7 @@ func _condizione(p: Dictionary, e: String) -> bool:
 		"inondazione": return tr != "M"
 		"persuasione", "abbaglia", "aura_negativa": return r.s["scenario"] >= 5
 		"montagna": return tr != "M"
+		"uragano": return tr == "M"
 		"gelo":
 			for kk in r.mappa.radure_tessera(r.tessera(p["dove"])):
 				if r.mappa.radure[kk]["tipo"] == "A": return true
@@ -850,6 +857,15 @@ func lancia_istantaneo(p: Dictionary, q: Dictionary, id: String) -> void:
 					c["colore"] = true
 					r.scrivi("Un segnalino magico %s di %s diventa un segnalino di colore %s." % [c["magia"], q["nome"], NOMI_COLORE[TIPO_COLORE[c["magia"]]]], "bene")
 					break
+		"fischio":
+			var t: int = r.tessera(p["dove"])
+			var n := 0
+			for mid in r.s["mostri"]:
+				var m: Dictionary = r.s["mostri"][mid]
+				if not m["morto"] and m["dove"] != "" and m["dove"] != p["dove"] and not m.has("nativo") and r.tessera(m["dove"]) == t:
+					m["dove"] = p["dove"]
+					n += 1
+			r.scrivi("Al fischio di %s accorrono %d mostri." % [p["nome"], n], "mostri")
 		"benedizione":
 			q["fama"] += 5
 			r.scrivi("%s guadagna 5 punti Fama." % q["nome"], "bene")
@@ -955,6 +971,35 @@ func usa(p: Dictionary, id: String) -> bool:
 				return false
 			var n: String = p["maledizioni"].pop_back()
 			r.scrivi("%s usa l'Amuleto e si libera da «%s»." % [p["nome"], n], "bene")
+		"artiglio":
+			# Artiglio avvizzito: un solo tiro vale per un desiderio e per una maledizione
+			for c in p["chits"]:
+				if c["stato"] in ["f", "w"] and not c.has("tes"):
+					c["stato"] = "a"
+			r.scrivi("%s usa l'Artiglio avvizzito: il desiderio rimette in forze tutti i suoi segnalini..." % p["nome"], "bene")
+			maledici(p, "maledizione")
+		"incanta":
+			var fatto_i := false
+			for c in p["chits"]:
+				if c["tipo"] == "G" and c["stato"] == "a" and not c.get("colore", false) and TIPO_COLORE.has(c["magia"]):
+					c["colore"] = true
+					fatto_i = true
+					r.scrivi("%s beve la Pozione d'incanto: Magia %s diventa un segnalino di colore %s." % [p["nome"], c["magia"], NOMI_COLORE[TIPO_COLORE[c["magia"]]]], "bene")
+					break
+			if not fatto_i:
+				return false
+		"disincanta":
+			var tolti := 0
+			for e in p.get("effetti", {}).keys():
+				p["effetti"].erase(e)
+				p.get("effetti_inc", {}).erase(e)
+				tolti += 1
+			if not p["maledizioni"].is_empty():
+				p["maledizioni"].pop_back()
+				tolti += 1
+			if tolti == 0:
+				return false
+			r.scrivi("%s beve la Pozione disincantante: gli incantesimi e una maledizione su di lui svaniscono." % p["nome"], "bene")
 		"ripara":
 			var fatto := false
 			for x in p["oggetti"]:
@@ -1013,6 +1058,7 @@ static func descrivi_tesoro(id: String) -> String:
 	if d.get("fama_cond") != null: fn.append("fama %d se venduto ai nativi" % int(d["fama_cond"][0]))
 	if not fn.is_empty(): righe.append(", ".join(fn).capitalize().substr(0, 1) + ", ".join(fn).substr(1))
 	var e: Dictionary = d.get("eff", {})
+	var base := righe.size()
 	var nomi_fase := {"S": "RICERCA", "H": "NASCONDERSI", "A": "ALLERTA", "R": "RIPOSO", "E": "INCANTO", "T": "COMMERCIO", "HR": "INGAGGIO", "*": "qualsiasi attività"}
 	var nomi_tab := {"tutto": "tutte le tabelle", "cerca": "le tabelle di ricerca", "nascondi": "nascondersi", "saccheggia": "il Saccheggio", "rune": "la Lettura delle rune"}
 	if e.has("fase"):
@@ -1035,7 +1081,7 @@ static func descrivi_tesoro(id: String) -> String:
 		righe.append("Contiene %d incantesim%s (tipo %s): si imparano con la Lettura delle rune." % [e["inc"].size(), "o" if e["inc"].size() == 1 else "i", ", ".join(e["inc"])])
 	if e.has("anello"):
 		righe.append("Una volta al giorno vale come segnalino Magia %s (velocità 0) per lanciare un incantesimo." % e["anello"])
-	if e.has("para"):
+	if e.has("para") and str(e["para"]) != "tutti":
 		righe.append("Para i colpi %s; si distrugge quando viene colpito." % {"thrust": "di affondo", "swing": "di fendente", "smash": "dall'alto"}[e["para"]])
 	if e.has("sforzo"):
 		righe.append("Puoi giocare fino a %s asterischi di sforzo per round." % ("qualsiasi numero di" if int(e["sforzo"]) >= 9 else str(e["sforzo"])))
@@ -1053,13 +1099,56 @@ static func descrivi_tesoro(id: String) -> String:
 		righe.append({"tutti": "Quando riposi recuperi tutti i segnalini affaticati.", "ferite": "Quando riposi curi anche le ferite.", "doppio": "Ogni riposo vale doppio."}[e["riposo"]])
 	match str(e.get("monouso", "")):
 		"amuleto": righe.append("Monouso (clic sulla carta): toglie una maledizione o un'ipnosi.")
+		"artiglio": righe.append("Monouso (clic sulla carta): un desiderio rimette in forze tutti i segnalini, ma subisci una maledizione.")
+		"incanta": righe.append("Monouso (clic sulla carta): un segnalino magico diventa subito un segnalino di colore.")
+		"disincanta": righe.append("Monouso (clic sulla carta): annulla gli incantesimi su di te e una maledizione.")
 		"ripara": righe.append("Monouso (clic sulla carta): ripara un'armatura danneggiata.")
 		"luce": righe.append("Monouso in combattimento: placa tutti i mostri della radura.")
 		"lampo": righe.append("Monouso.")
+	if e.get("pozione", false):
+		righe.append("Pozione: clic sulla carta e «Attiva» (o al passo Azione del combattimento) per usarla; svanisce a mezzanotte.")
+	if e.has("velocita"):
+		righe.append("Tutti i segnalini (movimento, combattimento, magia) diventano velocissimi: con due asterischi velocità 2, con uno 3, senza 4.")
+	if e.has("morso"):
+		righe.append("La tua arma colpisce anche quando la sua velocità è PARI a quella della manovra del bersaglio.")
+	if e.has("presa"):
+		righe.append("La tua arma resta sempre in allerta, anche dopo aver colpito.")
+	if e.has("penetra"):
+		righe.append("La tua arma ignora ogni armatura (non gli unguenti protettivi).")
+	if e.has("riflette"):
+		righe.append("I colpi che finiscono sull'armatura non ti feriscono (l'armatura può ancora rompersi).")
+	if e.has("pa") and str(e.get("para", "")) == "tutti":
+		righe.append("Ferma per primo ogni colpo, come un'armatura completa %s; si distrugge con un colpo almeno %s." % [Dati.NOMI_PESO[str(e["pa"])], Dati.NOMI_PESO[str(e["pa"])]])
+	if e.has("alchimista"):
+		righe.append("Fino a mezzanotte, ogni round fai un attacco di proiettile in più contro il tuo bersaglio (impatto Medio, tre stelle).")
+	if e.has("pelle"):
+		righe.append("La tua pelle si indurisce: la tua vulnerabilità sale di un livello.")
+	if e.has("bracciali"):
+		righe.append("Se la manovra del bersaglio ha velocità 5 o più, il tuo attacco si sposta nel cerchio giusto e lo colpisce.")
+	if e.has("mantello"):
+		righe.append("Se tutti gli attacchi contro di te hanno velocità 5 o più, la tua manovra si sposta e li eviti (ti colpiscono solo se più veloci).")
+	if e.has("zanna"):
+		righe.append("I draghi non ti attaccano.")
+	if e.has("spiriti"):
+		righe.append("Fantasmi e spettri non ti attaccano.")
+	if e.has("sfera"):
+		righe.append("Con SCRUTA guardi qualsiasi radura della tua tessera e di quelle vicine.")
+	if e.has("liuto"):
+		righe.append("I tuoi rapporti con tutti i nativi migliorano di un livello.")
+	if e.has("speroni"):
+		righe.append("La manovra del tuo cavallo è più veloce di 1.")
+	if e.has("bardatura"):
+		righe.append("Il tuo cavallo resiste a un colpo più forte.")
+	if e.has("vele"):
+		righe.append("Entrare in una radura d'acqua costa una sola fase.")
+	if e.has("esca"):
+		righe.append("In combattimento i mostri non assegnati attaccano te: utile per proteggere i compagni o cacciare.")
+	if e.has("fiuto"):
+		righe.append("Ogni giorno fiuti i nemici nascosti e puoi bloccarli.")
 	if e.has("testo"):
 		righe.append(e["testo"])
-	if righe.size() == 2 or (righe.size() == 1):
-		righe.append("Effetto speciale non ancora gestito: conta per il suo valore.")
+	if righe.size() == base:
+		righe.append("Nessun effetto speciale: conta per il suo valore.")
 	return "\n".join(righe)
 
 static func descrivi_inc(id: String) -> String:

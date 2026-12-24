@@ -1413,7 +1413,7 @@ func _carta_tesoro(id: String) -> void:
 	h.add_child(t)
 	var hb := _riga_bottoni()
 	var mono := str(d.get("eff", {}).get("monouso", ""))
-	if mono in ["amuleto", "ripara"]:
+	if mono in ["amuleto", "ripara", "artiglio", "incanta", "disincanta"]:
 		hb.add_child(_bott("Usa ora", func():
 			if not g.arcano.usa(u, id): _avviso("Non c'è nulla su cui usarlo.")
 			modale.visible = false
@@ -1479,6 +1479,10 @@ func _attiva_oggetto(id: String) -> void:
 # ============================================================ richieste del motore
 func _chiede(req: Dictionary) -> void:
 	modale.visible = false
+	if g.s.get("fine", "") != "":
+		# partita finita (per esempio dopo un ritiro): le ultime domande del giorno le risolve il computer
+		g.rispondi(g.ia.decidi(g.umano(), req["tipo"], req["dati"]))
+		return
 	if tut != null and tut.attivo:
 		tut.on_richiesta(req)
 	var chiave_sugg: String = {"piano": "piano", "tabella": "tabella", "adesca": "combattimento", "azione": "combattimento", "mischia": "combattimento",
@@ -1678,6 +1682,19 @@ func _pannello_piano() -> void:
 				continue
 			hb2.add_child(_bott("Segui %s (tutto il giorno)" % guida["nome"],
 				func(): _rispondi([{"a": "F", "guida": guida["pid"]}]), 15))
+	if tut == null or not tut.attivo:
+		hb2.add_child(_bott("Ritirati", _chiedi_ritiro, 14))
+
+func _chiedi_ritiro() -> void:
+	## regola 9.2: il personaggio lascia il Reame e la partita finisce con il punteggio raggiunto
+	_apri_modale("Ritirarsi dal gioco")
+	box_modale.add_child(_lab("Il tuo personaggio lascia il Reame: la partita finisce subito e conta il punteggio che hai raggiunto finora (%d punti vittoria su %d). Vuoi ritirarti?" % [g.pv(g.umano()), g.obiettivo_pv()], 18))
+	var h := _riga_bottoni()
+	h.add_child(_bott("Sì, mi ritiro", func():
+		modale.visible = false
+		g.ritira(), 18))
+	h.add_child(_bott("No, continuo", func(): modale.visible = false, 18, true))
+	_ricentra()
 
 func _adatta_azioni() -> void:
 	## il pannello in basso prende solo l'altezza che serve (al massimo metà schermo)
@@ -2474,7 +2491,9 @@ func _fine() -> void:
 	_svuota_azioni()
 	azioni.visible = true
 	var vinto: bool = g.s["fine"] == "vittoria"
-	box_azioni.add_child(_lab("Vittoria!" if vinto else "La partita è finita.", 30, f_tit, C_VERDE if vinto else C_ROSSO))
+	box_azioni.add_child(_lab("Vittoria!" if vinto else ("Ti sei ritirato dal Reame." if g.s["fine"] == "ritiro" else "La partita è finita."), 30, f_tit, C_VERDE if vinto else C_ROSSO))
+	if g.s["fine"] == "ritiro":
+		box_azioni.add_child(_lab("Punteggio finale: %d punti vittoria su %d." % [g.pv(g.umano()), g.obiettivo_pv()], 20))
 	var nomi: Array = g.s["vincitori"].map(func(x): return g.P(x)["nome"])
 	if not nomi.is_empty():
 		box_azioni.add_child(_lab("Vince: " + ", ".join(nomi), 20))

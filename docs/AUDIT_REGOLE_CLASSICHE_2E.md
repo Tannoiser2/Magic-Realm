@@ -55,7 +55,7 @@ Il testo integrale della 2a edizione non è nel progetto: la lista segue la stru
 | Cavalli personali (rotondi) | I | OK | |
 | Cavalli dei nativi (quadrati) | III | SEMPL. | combattono, ma senza tutte le regole proprie |
 | Saccheggio e tesori nei siti | I | OK | |
-| Effetti dei tesori | I | SEMPL. | circa due terzi hanno effetto in gioco |
+| Effetti dei tesori | I | OK | tutti i tesori hanno un effetto in gioco |
 | Punti vittoria (5) e punteggio finale | I | OK | |
 | Combattimento con i mostri | II | OK | |
 | Fatica, ferite, morte | II | OK | |
@@ -66,7 +66,7 @@ Il testo integrale della 2a edizione non è nel progetto: la lista segue la stru
 | Seguire | III | SEMPL. | mancano interruzione per fase e capi ingaggiati |
 | Missioni e campagne delle tessere visitatore | III | MANCA | |
 | Magia: colori, segnalini, rituali, incanto | IV | OK | |
-| Incantesimi lanciabili | IV | SEMPL. | 59 su 83 lanciabili (motore comune al Super) |
+| Incantesimi lanciabili | IV | SEMPL. | 68 su 83 lanciabili (motore comune al Super) |
 | Trasformazioni, controllo dei mostri, pacificazione | IV | MANCA | |
 | Nativi incantatori | IV | MANCA | combattono senza magia |
 | Regole opzionali (meteo, stagioni, ecc.) | — | MANCA | non necessarie agli Encounter |

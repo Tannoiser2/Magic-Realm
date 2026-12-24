@@ -355,6 +355,8 @@ func tiro(p: Dictionary, contesto: String) -> Array:
 
 # ------------------------------------------------------------ oggetti e segnalini d'azione
 func peso_oggetto(o: Dictionary) -> int:
+	if Dati.tesori.has(o["id"]) and Dati.tesori[o["id"]].get("eff", {}).has("pa"):
+		return Dati.peso_i(str(Dati.tesori[o["id"]]["eff"]["pa"]))
 	if Dati.tesori.has(o["id"]):
 		return Dati.peso_i(str(Dati.tesori[o["id"]]["peso"]))
 	var d: Dictionary = Dati.oggetti["armi"].get(o["id"], Dati.oggetti["armature"].get(o["id"], {}))
@@ -377,6 +379,11 @@ func forza_chit(c: Dictionary) -> int:
 
 func vel_chit(p: Dictionary, c: Dictionary) -> int:
 	var v: int = c["vel"]
+	if c["tipo"] in ["M", "F", "G"] and int(s.get("scenario", 1)) >= 4 and arcano != null:
+		# Pozione di velocità: due asterischi diventano 2, uno 3, nessuno 4
+		var vt := arcano.eff(p, "velocita")
+		if not vt.is_empty():
+			v = int(vt[0][clampi(2 - int(c.get("sforzi", 0)), 0, 2)])
 	if c["tipo"] == "M" and "Indebolito" in p["maledizioni"]:
 		v += 1
 	if c["tipo"] == "F" and "Placato" in p["maledizioni"]:
@@ -412,7 +419,10 @@ func chit_attivi(p: Dictionary) -> Array:
 func vulnerabilita(p: Dictionary) -> int:
 	if p.get("berserk", false):
 		return 4
-	return Dati.peso_i(def_pg(p)["vuln"])
+	var v := Dati.peso_i(def_pg(p)["vuln"])
+	if usa_regola("magia") and arcano != null and arcano.effetto(p, "dimensione"):
+		v = mini(4, v + 1)
+	return v
 
 func descr_chit(c: Dictionary) -> String:
 	var nomi := {"M": "Movimento", "F": "Combattimento", "G": "Magia", "B": "Berserk", "R": "Riflessi", "D": "Abbassarsi"}
@@ -716,6 +726,16 @@ func gioca() -> void:
 	in_corso = false
 	cambiato.emit()
 
+## Regola 9.2: il giocatore si ritira; la partita finisce con il punteggio attuale
+func ritira() -> void:
+	var u := umano()
+	s["fine"] = "ritiro"
+	s["vincitori"] = []
+	scrivi("%s si ritira dal Reame con %d punti vittoria." % [u["nome"], pv(u)], "titolo")
+	if not richiesta.is_empty():
+		rispondi([] if richiesta.get("tipo", "") == "piano" else ia.decidi(u, richiesta["tipo"], richiesta["dati"]))
+	cambiato.emit()
+
 func settimana_mese() -> String:
 	var g: int = s["giorno"]
 	var mese := (g - 1) / 28 + 1
@@ -775,7 +795,7 @@ func gioca_giorno() -> void:
 	# Giorno: turni in ordine casuale
 	var ordine: Array = vivi().filter(func(p): return str(p.get("segue", "")) == "").map(func(p): return p["pid"])
 	mescola(ordine)
-	var spadaccini: Array = ordine.filter(func(x): return ha_abilita(P(x), "astuto"))
+	var spadaccini: Array = ordine.filter(func(x): return ha_abilita(P(x), "astuto") or (usa_regola("magia") and arcano.effetto(P(x), "premonizione")))
 	for x in spadaccini:
 		ordine.erase(x)
 	var fatti := {}
@@ -853,7 +873,7 @@ func costo_mossa(p: Dictionary, a: String, b: String) -> int:
 	if tb == "M" and ta != "M":
 		return 1 if ha_abilita(p, "scalatore") else 2
 	if tb == "A":
-		if ha_abilita(p, "navigatore"):
+		if ha_abilita(p, "navigatore") or (int(s.get("scenario", 1)) >= 4 and arcano != null and not arcano.eff(p, "vele").is_empty()):
 			return 1
 		if ta != "A":
 			return 2
@@ -1161,6 +1181,17 @@ func radure_scrutabili(p: Dictionary) -> Array:
 	var r := [k]
 	if usa_regola("magia") and arcano.incanto_qui("nebbia", k) != "":
 		return r
+	if int(s.get("scenario", 1)) >= 4 and not arcano.eff(p, "sfera").is_empty():
+		# Sfera di cristallo: si scruta ogni radura della propria tessera e di quelle vicine
+		var tt := [tessera(k)]
+		for kk in vicini_di(p, k):
+			if not (tessera(kk) in tt):
+				tt.append(tessera(kk))
+		for t in tt:
+			for kk in mappa.radure_tessera(t):
+				if not (kk in r):
+					r.append(kk)
+		return r
 	if tipo_radura(k) == "M":
 		var t := tessera(k)
 		for tt in [t] + mappa.tessere_adiacenti(t):
@@ -1296,7 +1327,9 @@ func fine_fase(p: Dictionary) -> void:
 	controlla_missioni_fase(p)
 	if (s["scenario"] < 2 and not e_classico()) or p["morto"]:
 		return
-	if usa_regola("magia") and arcano.effetto(p, "luce_accecante"):
+	if usa_regola("magia") and arcano.effetto(p, "svanito"):
+		p["nascosto"] = true
+	if usa_regola("magia") and (arcano.effetto(p, "luce_accecante") or arcano.effetto(p, "svanito")):
 		# Luce accecante: nessuno può bloccare il bersaglio
 		if s["scenario"] >= 6:
 			viaggi.fine_fase(p)
@@ -1524,6 +1557,11 @@ func mezzanotte() -> void:
 	for p in vivi():
 		p["indizi"] = {}
 		p["nemici"] = false
+		# pozioni, unguenti e grassi usati svaniscono a mezzanotte
+		for o in p["oggetti"].duplicate():
+			if o.get("usata", false):
+				p["oggetti"].erase(o)
+				scrivi("L'effetto di %s di %s svanisce a mezzanotte." % [Dati.nome_arma(o["id"]), p["nome"]])
 		if not e_classico():
 			# Super 8.15.2.b: a mezzanotte tutte le armi tornano non in allerta.
 			for o in p["oggetti"]:
@@ -1785,7 +1823,8 @@ func controlla_vittoria() -> void:
 				v.append(p)
 	var u := umano()
 	if s.get("prova", false):
-		if vivi().is_empty():
+		var in_arrivo: bool = s["pg"].any(func(q): return q["morto"] and int(q.get("reingresso_giorno", 0)) > int(s["giorno"]))
+		if vivi().is_empty() and not in_arrivo:
 			s["fine"] = "sconfitta"
 		elif not v.is_empty():
 			s["vincitori"] = v.map(func(p): return p["pid"])

@@ -57,7 +57,7 @@ func piano(p: Dictionary, d: Dictionary) -> Array:
 	var sal := _stato_salute(p)
 	var pl := []
 	# troppo malconcio: riposa
-	if r.s["scenario"] >= 2 and (sal[1] + sal[2] >= 4 or r.movimento_max(p) < r.carico_max(p)):
+	if r.s["scenario"] >= 2 and (sal[1] + sal[2] >= 3 or sal[2] >= 2 or r.movimento_max(p) < r.carico_max(p)):
 		for i in range(n):
 			pl.append({"a": "R"})
 		if r.s["scenario"] >= 3 and not p["nascosto"]:
@@ -76,7 +76,11 @@ func piano(p: Dictionary, d: Dictionary) -> Array:
 		for j in range(costo):
 			pl.append({"a": "M", "dest": k[0]})
 		fasi_mov += costo
-	if r.s["scenario"] >= 3 and _mostri_in_tessera(p) and not obiettivo.get("caccia", false) and pl.size() < n:
+	var pericolo_strada := false
+	for k in percorso:
+		if _pericolo(p, r.tessera(k[0])) > 0 or _mostri_in_radura(k[0]):
+			pericolo_strada = true
+	if r.s["scenario"] >= 3 and (_mostri_in_tessera(p) or pericolo_strada) and not obiettivo.get("caccia", false) and pl.size() < n:
 		pl.push_front({"a": "H"})
 		while pl.size() > n:
 			pl.pop_back()
@@ -85,6 +89,9 @@ func piano(p: Dictionary, d: Dictionary) -> Array:
 	if r.usa_regola("magia") and _vuole_incantare(p) and pl.size() <= n - 2:
 		pl.append({"a": "E"})
 		pl.append({"a": "E"})
+	var arrivo: String = pl[pl.size() - 1].get("dest", p["dove"]) if not pl.is_empty() else p["dove"]
+	if r.s["scenario"] >= 3 and not obiettivo.get("caccia", false) and _pericolo(p, r.tessera(arrivo)) > 0 and pl.size() <= n - 2:
+		pl.append({"a": "H"})
 	var resto := n - pl.size()
 	var arrivato: bool = percorso.is_empty() or (pl.size() > 0 and pl[pl.size() - 1].get("dest", "") == dest)
 	for i in range(resto):
@@ -116,6 +123,52 @@ func _vuole_incantare(p: Dictionary) -> bool:
 		for t in Arcano.TIPO_COLORE:
 			if Arcano.TIPO_COLORE[t] == x["colore"] and per_tipo.get(t, 0) >= 1 and per_tipo.get(x["tipo"], 0) >= (2 if t == x["tipo"] else 1):
 				return true
+	return false
+
+## un mostro nella tessera t che il personaggio non può battere o che lo ucciderebbe con un colpo
+func _pericolo(p: Dictionary, t: int) -> int:
+	var pot := _potenza(p)
+	var vu := r.vulnerabilita(p)
+	var n := 0
+	for id in r.s["mostri"]:
+		var m: Dictionary = r.s["mostri"][id]
+		if m["morto"] or m["dove"] == "" or m.has("nativo") or r.tessera(m["dove"]) != t:
+			continue
+		var d := Dati.tipo_mostro(m["tipo"])
+		if Dati.peso_i(d["peso"]) > pot:
+			n += 6
+			continue
+		for lato in [d["chiaro"], d["scuro"]]:
+			var at := Dati.attacco(str(lato[0]))
+			if at["f"] != "" and Dati.peso_i(at["f"]) + int(at["s"]) >= vu:
+				n += 4
+				break
+	return n
+
+## radure occupate da mostri troppo pericolosi per il personaggio (da evitare)
+func _radure_pericolose(p: Dictionary) -> Dictionary:
+	var pot := _potenza(p)
+	var vu := r.vulnerabilita(p)
+	var out := {}
+	for id in r.s["mostri"]:
+		var m: Dictionary = r.s["mostri"][id]
+		if m["morto"] or m["dove"] == "" or m.has("nativo"):
+			continue
+		var d := Dati.tipo_mostro(m["tipo"])
+		var brutto := Dati.peso_i(d["peso"]) > pot
+		if not brutto:
+			var lato: Array = d["scuro"] if int(m.get("lato", 0)) == 1 else d["chiaro"]
+			var at := Dati.attacco(str(lato[0]))
+			brutto = at["f"] != "" and Dati.peso_i(at["f"]) + int(at["s"]) >= vu
+		if brutto:
+			out[m["dove"]] = true
+	return out
+
+func _mostri_in_radura(k: String) -> bool:
+	for id in r.s["mostri"]:
+		var m: Dictionary = r.s["mostri"][id]
+		if not m["morto"] and m["dove"] == k and not m.has("nativo"):
+			return true
 	return false
 
 func _mostri_in_tessera(p: Dictionary) -> bool:
@@ -184,10 +237,11 @@ func _obiettivo(p: Dictionary) -> Dictionary:
 				mete.append(k2)
 	var best := ""
 	var bd := 999
+	var evita := _radure_pericolose(p)
 	for k in mete:
-		if not r.mappa.radure.has(k):
+		if not r.mappa.radure.has(k) or evita.has(k):
 			continue
-		var dd := _distanza(p, p["dove"], k) + r.rng.randi_range(0, 2) + _affollamento(p, k)
+		var dd := _distanza(p, p["dove"], k) + r.rng.randi_range(0, 2) + _affollamento(p, k) + _pericolo(p, r.tessera(k)) * (2 if _stato_salute(p)[0] <= 5 else 1)
 		if dd < bd:
 			bd = dd
 			best = k
@@ -203,6 +257,8 @@ func _obiettivo(p: Dictionary) -> Dictionary:
 	var meta := ""
 	var md := 999
 	for k in dist:
+		if evita.has(k):
+			continue
 		var t := r.tessera(k)
 		var st: Dictionary = r.s["tessere"][str(t)]
 		if st["scoperti"] or p["sbirciati"].has(str(t)):
@@ -211,7 +267,7 @@ func _obiettivo(p: Dictionary) -> Dictionary:
 			continue
 		if sc == 1 and not cat_utili.has(r.cat_tessera(t)):
 			continue
-		var dk: int = dist[k] + r.rng.randi_range(0, 3) + _affollamento(p, k)
+		var dk: int = dist[k] + r.rng.randi_range(0, 3) + _affollamento(p, k) + _pericolo(p, t)
 		if dk < md:
 			md = dk
 			meta = k
@@ -261,6 +317,7 @@ func percorso_verso(p: Dictionary, a: String, b: String) -> Array:
 	var dist := {a: 0}
 	var prev := {}
 	var aperti := [a]
+	var evita := {} if r.s.get("tutorial", false) else _radure_pericolose(p)
 	while not aperti.is_empty():
 		var best := 0
 		for i in range(aperti.size()):
@@ -271,7 +328,7 @@ func percorso_verso(p: Dictionary, a: String, b: String) -> Array:
 		if k == b:
 			break
 		for x in r.vicini_di(p, k):
-			var c: int = dist[k] + r.costo_mossa(p, k, x) + (1 if r.tipo_radura(x) == "C" else 0)
+			var c: int = dist[k] + r.costo_mossa(p, k, x) + (1 if r.tipo_radura(x) == "C" else 0) + (20 if evita.has(x) and x != b else 0)
 			if c < dist.get(x, 99999):
 				dist[x] = c
 				prev[x] = k

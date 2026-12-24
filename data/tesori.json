@@ -96,7 +96,9 @@
 ],
 "noto": -10,
 "oro": 17,
-"eff": {},
+"eff": {
+"testo": "Nessun potere speciale: conta per la fama (20 se venduto alla Guardia) e per i punti vittoria."
+},
 "img": "tesori/t_imperial_tabard.webp"
 },
 "t_hidden_ring": {
@@ -259,7 +261,9 @@
 "fama_cond": null,
 "noto": 13,
 "oro": 13,
-"eff": {},
+"eff": {
+"testo": "Il suo incantesimo agisce sul meteo della settimana, una regola facoltativa non in uso: conta per il suo valore."
+},
 "img": "tesori/t_eye_of_the_moon.webp"
 },
 "t_eye_of_the_idol": {
@@ -356,7 +360,9 @@
 "fama_cond": null,
 "noto": 4,
 "oro": 12,
-"eff": {},
+"eff": {
+"bracciali": true
+},
 "img": "tesori/t_battle_bracelets.webp"
 },
 "t_white_feathered_wing": {
@@ -389,7 +395,9 @@
 "fama_cond": null,
 "noto": 15,
 "oro": 17,
-"eff": {},
+"eff": {
+"pentagramma": true
+},
 "img": "tesori/t_talisman.webp"
 },
 "t_faerie_statue": {
@@ -423,7 +431,9 @@
 ],
 "noto": -15,
 "oro": 21,
-"eff": {},
+"eff": {
+"undado": "rune"
+},
 "img": "tesori/t_scribe_spectacles.webp"
 },
 "t_scope": {
@@ -620,7 +630,11 @@
 ],
 "noto": 8,
 "oro": 23,
-"eff": {},
+"eff": {
+"mod": {
+"rune": -1
+}
+},
 "img": "tesori/t_crystal_shard.webp"
 },
 "t_crystal_ball": {
@@ -636,7 +650,9 @@
 ],
 "noto": 5,
 "oro": 20,
-"eff": {},
+"eff": {
+"sfera": true
+},
 "img": "tesori/t_crystal_ball.webp"
 },
 "t_conjure_ring": {
@@ -667,7 +683,9 @@
 ],
 "noto": 15,
 "oro": 54,
-"eff": {},
+"eff": {
+"colore": "grey"
+},
 "img": "tesori/t_color_prism.webp"
 },
 "t_caged_bird": {
@@ -698,7 +716,9 @@
 ],
 "noto": -5,
 "oro": 16,
-"eff": {},
+"eff": {
+"liuto": true
+},
 "img": "tesori/t_bard_s_lute.webp"
 },
 "t_bag_of_bones": {
@@ -714,7 +734,9 @@
 ],
 "noto": 9,
 "oro": 17,
-"eff": {},
+"eff": {
+"colore": "black"
+},
 "img": "tesori/t_bag_of_bones.webp"
 },
 "t_ancient_tome": {
@@ -759,7 +781,10 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 3,
-"eff": {},
+"eff": {
+"pozione": true,
+"presa": true
+},
 "img": "tesori/t_gripping_dust.webp"
 },
 "t_draught_of_speed": {
@@ -772,7 +797,14 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 6,
-"eff": {},
+"eff": {
+"pozione": true,
+"velocita": [
+2,
+3,
+4
+]
+},
 "img": "tesori/t_draught_of_speed.webp"
 },
 "t_curdle_of_bone": {
@@ -785,7 +817,10 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 7,
-"eff": {},
+"eff": {
+"pozione": true,
+"pelle": true
+},
 "img": "tesori/t_curdle_of_bone.webp"
 },
 "t_toadstool_ring": {
@@ -874,7 +909,9 @@
 ],
 "noto": 12,
 "oro": 8,
-"eff": {},
+"eff": {
+"zanna": true
+},
 "img": "tesori/t_dragonfang_necklace.webp"
 },
 "t_quick_boots": {
@@ -925,7 +962,9 @@
 "fama_cond": null,
 "noto": 2,
 "oro": 8,
-"eff": {},
+"eff": {
+"undado": "cerca"
+},
 "img": "tesori/t_phantom_glass.webp"
 },
 "t_map_of_lost_city": {
@@ -1078,7 +1117,9 @@
 "fama_cond": null,
 "noto": 2,
 "oro": 10,
-"eff": {},
+"eff": {
+"mantello": true
+},
 "img": "tesori/t_elusive_cloak.webp"
 },
 "t_deft_gloves": {
@@ -1132,7 +1173,9 @@
 "fama_cond": null,
 "noto": 2,
 "oro": 4,
-"eff": {},
+"eff": {
+"fase": "H"
+},
 "img": "tesori/t_cloak_of_mist.webp"
 },
 "t_book_of_lore": {
@@ -1217,7 +1260,11 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 4,
-"eff": {},
+"eff": {
+"pozione": true,
+"para": "tutti",
+"pa": "T"
+},
 "img": "tesori/t_ointment_of_steel.webp"
 },
 "t_withered_claw": {
@@ -1230,7 +1277,9 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 3,
-"eff": {},
+"eff": {
+"monouso": "artiglio"
+},
 "img": "tesori/t_withered_claw.webp"
 },
 "t_spurs": {
@@ -1243,7 +1292,9 @@
 "fama_cond": null,
 "noto": 2,
 "oro": 9,
-"eff": {},
+"eff": {
+"speroni": true
+},
 "img": "tesori/t_spurs.webp"
 },
 "t_vial_of_healing": {
@@ -1433,7 +1484,9 @@
 ],
 "noto": 11,
 "oro": 6,
-"eff": {},
+"eff": {
+"esca": true
+},
 "img": "tesori/t_scented_bait.webp"
 },
 "t_sails": {
@@ -1446,7 +1499,9 @@
 "fama_cond": null,
 "noto": 2,
 "oro": 9,
-"eff": {},
+"eff": {
+"vele": true
+},
 "img": "tesori/t_sails.webp"
 },
 "t_ruby_ring": {
@@ -1507,7 +1562,10 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 3,
-"eff": {},
+"eff": {
+"pozione": true,
+"riflette": true
+},
 "img": "tesori/t_reflecting_grease.webp"
 },
 "t_reflecting_grease_2": {
@@ -1520,7 +1578,10 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 3,
-"eff": {},
+"eff": {
+"pozione": true,
+"riflette": true
+},
 "img": "tesori/t_reflecting_grease_2.webp"
 },
 "t_realm_map": {
@@ -1536,7 +1597,11 @@
 ],
 "noto": 4,
 "oro": 7,
-"eff": {},
+"eff": {
+"mod": {
+"cerca": -1
+}
+},
 "img": "tesori/t_realm_map.webp"
 },
 "t_profane_idol": {
@@ -1624,7 +1689,9 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 9,
-"eff": {},
+"eff": {
+"spiriti": true
+},
 "img": "tesori/t_spirit_charm.webp"
 },
 "t_penetrating_grease": {
@@ -1637,7 +1704,10 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 4,
-"eff": {},
+"eff": {
+"pozione": true,
+"penetra": true
+},
 "img": "tesori/t_penetrating_grease.webp"
 },
 "t_penetrating_grease_2": {
@@ -1650,7 +1720,10 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 4,
-"eff": {},
+"eff": {
+"pozione": true,
+"penetra": true
+},
 "img": "tesori/t_penetrating_grease_2.webp"
 },
 "t_pagan_ring": {
@@ -1678,7 +1751,11 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 4,
-"eff": {},
+"eff": {
+"pozione": true,
+"para": "tutti",
+"pa": "H"
+},
 "img": "tesori/t_ointment_of_stone.webp"
 },
 "t_ointment_of_stone_2": {
@@ -1691,7 +1768,11 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 4,
-"eff": {},
+"eff": {
+"pozione": true,
+"para": "tutti",
+"pa": "H"
+},
 "img": "tesori/t_ointment_of_stone_2.webp"
 },
 "t_ointment_of_bite": {
@@ -1704,7 +1785,10 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 5,
-"eff": {},
+"eff": {
+"pozione": true,
+"morso": true
+},
 "img": "tesori/t_ointment_of_bite.webp"
 },
 "t_ointment_of_bite_2": {
@@ -1717,7 +1801,10 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 5,
-"eff": {},
+"eff": {
+"pozione": true,
+"morso": true
+},
 "img": "tesori/t_ointment_of_bite_2.webp"
 },
 "t_oil_of_poison": {
@@ -1823,7 +1910,10 @@
 "fama_cond": null,
 "noto": -5,
 "oro": 7,
-"eff": {},
+"eff": {
+"para": "swing",
+"pa": "M"
+},
 "img": "tesori/t_links.webp"
 },
 "t_hound": {
@@ -1839,7 +1929,10 @@
 ],
 "noto": 0,
 "oro": 10,
-"eff": {},
+"eff": {
+"fiuto": true,
+"undado": "nascondi"
+},
 "img": "tesori/t_hound.webp"
 },
 "t_horse_armor": {
@@ -1852,7 +1945,9 @@
 "fama_cond": null,
 "noto": 6,
 "oro": 9,
-"eff": {},
+"eff": {
+"bardatura": true
+},
 "img": "tesori/t_horse_armor.webp"
 },
 "t_holy_water": {
@@ -1913,7 +2008,9 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 6,
-"eff": {},
+"eff": {
+"monouso": "incanta"
+},
 "img": "tesori/t_enchantment_potion.webp"
 },
 "t_contorting_key": {
@@ -1959,7 +2056,14 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 6,
-"eff": {},
+"eff": {
+"pozione": true,
+"velocita": [
+2,
+3,
+4
+]
+},
 "img": "tesori/t_draught_of_speed_2.webp"
 },
 "t_dragon_essence": {
@@ -1987,7 +2091,9 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 6,
-"eff": {},
+"eff": {
+"monouso": "disincanta"
+},
 "img": "tesori/t_disenchant_potion.webp"
 },
 "t_disenchant_potion_2": {
@@ -2000,7 +2106,9 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 6,
-"eff": {},
+"eff": {
+"monouso": "disincanta"
+},
 "img": "tesori/t_disenchant_potion_2.webp"
 },
 "t_diamond_ring": {
@@ -2031,7 +2139,10 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 3,
-"eff": {},
+"eff": {
+"pozione": true,
+"stella": 1
+},
 "img": "tesori/t_decayed_fang.webp"
 },
 "t_cursed_bell": {
@@ -2060,7 +2171,10 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 7,
-"eff": {},
+"eff": {
+"pozione": true,
+"pelle": true
+},
 "img": "tesori/t_curdle_of_bone_2.webp"
 },
 "t_bottled_light": {
@@ -2126,7 +2240,10 @@
 "fama_cond": null,
 "noto": 20,
 "oro": 7,
-"eff": {},
+"eff": {
+"spiriti": true,
+"colore": "black"
+},
 "img": "tesori/t_bone_necklace.webp"
 },
 "t_ancient_telescope": {
@@ -2184,7 +2301,10 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 4,
-"eff": {},
+"eff": {
+"pozione": true,
+"alchimista": true
+},
 "img": "tesori/t_alchemist_s_mixture.webp"
 },
 "t_alchemist_s_mixture_2": {
@@ -2197,7 +2317,10 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 4,
-"eff": {},
+"eff": {
+"pozione": true,
+"alchimista": true
+},
 "img": "tesori/t_alchemist_s_mixture_2.webp"
 },
 "t_adventure_guide": {
@@ -2232,7 +2355,9 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 0,
-"eff": {},
+"eff": {
+"testo": "Luogo nascosto: fonte di magia nera; si saccheggia con la Ricerca."
+},
 "img": "tesori/w_toadstool_circle.webp"
 },
 "w_remains_of_thief": {
@@ -2247,7 +2372,9 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 0,
-"eff": {},
+"eff": {
+"testo": "Chi lo trova subisce una maledizione, ma tiene il bottino del ladro e 20 monete d'oro."
+},
 "img": "tesori/w_remains_of_thief.webp"
 },
 "w_mouldy_skeleton": {
@@ -2262,7 +2389,9 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 0,
-"eff": {},
+"eff": {
+"testo": "Chi lo trova subisce una maledizione; i tesori dello scheletro restano nel sito."
+},
 "img": "tesori/w_mouldy_skeleton.webp"
 },
 "w_enchanted_meadow": {
@@ -2277,7 +2406,9 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 0,
-"eff": {},
+"eff": {
+"testo": "Luogo nascosto: si saccheggia con la Ricerca (c'è anche un pony)."
+},
 "img": "tesori/w_enchanted_meadow.webp"
 },
 "w_crypt_of_the_knight": {
@@ -2292,7 +2423,9 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 0,
-"eff": {},
+"eff": {
+"testo": "Luogo nascosto: si saccheggia con la Ricerca (c'è anche un destriero)."
+},
 "img": "tesori/w_crypt_of_the_knight.webp"
 },
 "w_chest": {
@@ -2307,7 +2440,9 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 0,
-"eff": {},
+"eff": {
+"testo": "Si apre con le Chiavi perdute o con forza Tremenda: dentro ci sono tesori e 50 monete d'oro."
+},
 "img": "tesori/w_chest.webp"
 },
 "w_mage_library": {
@@ -2322,7 +2457,9 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 0,
-"eff": {},
+"eff": {
+"testo": "Luogo nascosto: fonte di magia viola; contiene incantesimi da leggere con le rune."
+},
 "img": "tesori/w_mage_library.webp"
 },
 "w_circle_of_stones": {
@@ -2337,7 +2474,9 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 0,
-"eff": {},
+"eff": {
+"testo": "Luogo nascosto: fonte di magia grigia; contiene incantesimi da leggere con le rune."
+},
 "img": "tesori/w_circle_of_stones.webp"
 },
 "w_haunted_grave": {
@@ -2352,7 +2491,9 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 0,
-"eff": {},
+"eff": {
+"testo": "Luogo nascosto: si saccheggia con la Ricerca."
+},
 "img": "tesori/w_haunted_grave.webp"
 },
 "w_fairy_grove": {
@@ -2367,7 +2508,9 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 0,
-"eff": {},
+"eff": {
+"testo": "Luogo nascosto: fonte di magia dorata; contiene incantesimi da leggere con le rune."
+},
 "img": "tesori/w_fairy_grove.webp"
 },
 "w_ethereal_abbey": {
@@ -2382,7 +2525,9 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 0,
-"eff": {},
+"eff": {
+"testo": "Luogo nascosto: fonte di magia bianca; contiene incantesimi da leggere con le rune."
+},
 "img": "tesori/w_ethereal_abbey.webp"
 },
 "w_conjuror_s_remains": {
@@ -2397,7 +2542,9 @@
 "fama_cond": null,
 "noto": 0,
 "oro": 0,
-"eff": {},
+"eff": {
+"testo": "Chi lo trova cade sotto un'ipnosi."
+},
 "img": "tesori/w_conjuror_s_remains.webp"
 }
 }
